@@ -1,40 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+
+const HalftoneParticles = lazy(() => import("./HalftoneParticles"));
 
 const WA_NUMBER = "525512252841";
 const WA_TEXT = encodeURIComponent(
-  "Hola César, vi tu portfolio (mobile/gamedev + Lexx). Me interesa platicar un proyecto. ¿Tienes espacio esta semana?",
+  "Hola César — vi tu página. Me interesa [release / retail / producto mobile]. ¿Tienes espacio esta semana para una llamada corta?",
 );
 const WA_URL = `https://wa.me/${WA_NUMBER}?text=${WA_TEXT}`;
-const LINKEDIN_URL =
-  "https://www.linkedin.com/in/cesar-cabrera-corona-b1269775/";
 const LEXX_URL = "https://lexx.games";
 const ITCH_URL = "https://ccoronacesar.itch.io/";
 const X_URL = "https://x.com/ceccorona";
-const LEXX_STILL =
-  "https://lexx.games/opengraph-image.png?opengraph-image.0359k-6fx_knv.png";
-
-function CrowMark({ className = "" }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 64 64"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <path
-        d="M8 42c4-6 7-14 8-22 1-5 4-9 9-11 3 5 2 11-1 16 7-3 14-2 20 2 3 2 6 6 7 11-8-1-15-4-20-8-2 5-6 10-12 14-4 2-8 3-11 3 1-2 1-4 0-5z"
-        fill="currentColor"
-      />
-      <path
-        d="M17 20c2-1 4 0 5 2l7-1c1 2 0 4-2 5l-6 1c-2 3-5 4-8 3 1-3 2-7 4-10z"
-        fill="currentColor"
-      />
-      <path d="M48 36l10 2-8 4-2-6z" fill="currentColor" />
-      <circle cx="22" cy="18" r="2" fill="var(--crow-amber)" />
-    </svg>
-  );
-}
+const LINKEDIN_URL =
+  "https://www.linkedin.com/in/cesar-cabrera-corona-b1269775/";
+const HERO_SRC = `${process.env.PUBLIC_URL || ""}/hero-source.png`;
 
 function WhatsAppIcon() {
   return (
@@ -50,9 +28,9 @@ function WhatsAppIcon() {
   );
 }
 
-function CtaGroup({ className = "" }) {
+function CtaGroup({ showSecondary = true }) {
   return (
-    <div className={`cta-group ${className}`.trim()}>
+    <div className="cta-group">
       <a
         className="btn-whatsapp"
         href={WA_URL}
@@ -60,33 +38,47 @@ function CtaGroup({ className = "" }) {
         rel="noopener noreferrer"
       >
         <WhatsAppIcon />
-        Escríbeme por WhatsApp
+        Hablemos por WhatsApp
       </a>
-      <a
-        className="btn-linkedin"
-        href={LINKEDIN_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Ver LinkedIn
-      </a>
-      <p className="cta-reassure">Respondo en el día · CDMX · sin formulario</p>
+      {showSecondary && (
+        <a
+          className="btn-secondary"
+          href={LEXX_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Ver Lexx en vivo
+        </a>
+      )}
+      <p className="cta-reassure">
+        Respondo el mismo día · CDMX · sin formulario
+      </p>
     </div>
   );
 }
 
 export default function Portfolio() {
   const [heroReady, setHeroReady] = useState(false);
+  const [mountFx, setMountFx] = useState(false);
   const sectionsRef = useRef([]);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
       setHeroReady(true);
+      setMountFx(true);
       return undefined;
     }
     const id = requestAnimationFrame(() => setHeroReady(true));
-    return () => cancelAnimationFrame(id);
+    const idle =
+      window.requestIdleCallback || ((cb) => setTimeout(cb, 180));
+    const cancel =
+      window.cancelIdleCallback || ((t) => clearTimeout(t));
+    const idleId = idle(() => setMountFx(true));
+    return () => {
+      cancelAnimationFrame(id);
+      cancel(idleId);
+    };
   }, []);
 
   useEffect(() => {
@@ -95,7 +87,6 @@ export default function Portfolio() {
       sectionsRef.current.forEach((el) => el?.classList.add("is-visible"));
       return undefined;
     }
-
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -105,9 +96,8 @@ export default function Portfolio() {
           }
         });
       },
-      { threshold: 0.15, rootMargin: "0px 0px -40px 0px" },
+      { threshold: 0.12, rootMargin: "0px 0px -36px 0px" },
     );
-
     sectionsRef.current.forEach((el) => el && observer.observe(el));
     return () => observer.disconnect();
   }, []);
@@ -123,30 +113,42 @@ export default function Portfolio() {
       </a>
 
       <header className={`hero ${heroReady ? "is-ready" : ""}`}>
+        <div className="hero-stage" aria-hidden="true">
+          {mountFx ? (
+            <Suspense
+              fallback={
+                <img
+                  className="halftone-poster"
+                  src={HERO_SRC}
+                  alt=""
+                  decoding="async"
+                />
+              }
+            >
+              <HalftoneParticles src={HERO_SRC} />
+            </Suspense>
+          ) : (
+            <img
+              className="halftone-poster"
+              src={HERO_SRC}
+              alt=""
+              decoding="async"
+            />
+          )}
+        </div>
+
         <div className="hero-copy">
-          <div className="brand-row">
-            <CrowMark className="brand-mark" />
-            <p className="brand-name">Cesar Corona</p>
-          </div>
+          <p className="brand-name">Cesar Corona</p>
           <h1 className="hero-title">
-            Mobile y gamedev listos para tu siguiente release
+            El tiempo de espera ya es media. Yo lo convierto en juego de marca.
           </h1>
           <p className="hero-support">
-            Cesar Corona · CDMX. Apps Unity / web / Android / iOS — y Lexx
-            (lexx.games) en producción. Escríbeme por WhatsApp y te respondo
-            con disponibilidad y siguiente paso.
+            CDMX · experiencias mobile que se juegan en segundos — sin app que
+            instalar — empaquetadas para negocios reales. Lexx ya corre en
+            mostradores. Si tienes un release, un retail o un producto que
+            necesita engagement en el piso, escríbeme.
           </p>
           <CtaGroup />
-          <p className="proof-line">
-            Producto en vivo: Lexx · juegos en itch.io · contenido en X
-            @ceccorona · Unity / web / Android / iOS
-          </p>
-        </div>
-        <div className="hero-visual" aria-hidden="true">
-          <div className="hero-visual-panel">
-            <CrowMark className="hero-crow" />
-            <span className="hero-visual-label">Lexx · CDMX</span>
-          </div>
         </div>
       </header>
 
@@ -154,37 +156,72 @@ export default function Portfolio() {
         <section
           className="section reveal"
           ref={setSectionRef(0)}
+          aria-labelledby="why-title"
+        >
+          <p className="section-kicker">Por qué ahora</p>
+          <h2 id="why-title" className="section-title">
+            La atención en el local ya no se compra solo con pantallas.
+          </h2>
+
+          <div className="why-grid">
+            <div>
+              <h3 className="why-label">Arquitectura</h3>
+              <ul className="why-list">
+                <li>
+                  QR → browser → partida de 30–90s. Cero fricción de store, cero
+                  “baja la app”.
+                </li>
+                <li>
+                  Loop corto + skin de marca: logo, color, plantilla. El juego{" "}
+                  <em>es</em> el anuncio.
+                </li>
+                <li>
+                  Stack mobile real (Unity / web / Android / iOS): lo que se
+                  siente bien en la mano, no un banner disfrazado.
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="why-label">Negocio</h3>
+              <ul className="why-list">
+                <li>
+                  En farmacia, clínica, tienda o cola, la espera ya es
+                  inventario. Hoy se desperdicia.
+                </li>
+                <li>
+                  El negocio local en MX no necesita otra campaña; necesita un
+                  activo que el cliente abra solo.
+                </li>
+                <li>
+                  Un founder-operator que ya shippea el producto (Lexx) reduce
+                  el riesgo vs. un implementador de tickets.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section
+          className="section reveal"
+          ref={setSectionRef(1)}
           aria-labelledby="proof-title"
         >
-          <p className="section-kicker">Prueba</p>
+          <p className="section-kicker">Evidencia</p>
           <h2 id="proof-title" className="section-title">
-            Lexx: minijuegos de marca para la espera
+            No un inventario de clientes. El sistema en producción.
           </h2>
           <p className="section-lead">
-            Un QR en el mostrador. El cliente juega con tu logo. La espera deja
-            de ser tiempo muerto.
+            No te muestro una lista de empleos. Te muestro el sistema que estoy
+            llevando a producción — y el craft que lo sostiene.
           </p>
 
-          <div className="proof-block">
-            <a
-              className="proof-media"
-              href={LEXX_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <img
-                src={LEXX_STILL}
-                alt="Captura de Lexx: minijuego de marca en el teléfono"
-                width={1200}
-                height={630}
-                loading="lazy"
-              />
-            </a>
-            <div className="proof-copy">
+          <div className="proof-signals">
+            <article className="signal">
+              <p className="signal-kicker">Producto vivo</p>
+              <h3 className="signal-title">Lexx</h3>
               <p>
-                Lexx es mi producto actual: motor de minijuegos para negocios
-                locales. Personalizas plantilla, logo y color; publicas un QR;
-                el cliente juega sin instalar nada.
+                El cliente juega con tu marca mientras espera. QR en el
+                mostrador, partida corta, sin instalar nada.
               </p>
               <a
                 className="text-link"
@@ -194,55 +231,36 @@ export default function Portfolio() {
               >
                 Abrir lexx.games
               </a>
-              <div className="door-row">
-                <a
-                  className="door-link"
-                  href={ITCH_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  itch.io — juegos
-                </a>
-                <a
-                  className="door-link"
-                  href={X_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  X — contenido
-                </a>
-              </div>
-            </div>
+            </article>
+            <article className="signal">
+              <p className="signal-kicker">Craft de juego</p>
+              <h3 className="signal-title">itch.io</h3>
+              <p>
+                Pacing, feel y loops cortos — el músculo detrás del producto.
+              </p>
+              <a
+                className="text-link"
+                href={ITCH_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Ver juegos
+              </a>
+            </article>
+            <article className="signal">
+              <p className="signal-kicker">Señal pública</p>
+              <h3 className="signal-title">X @ceccorona</h3>
+              <p>Shipping y criterio en abierto, desde CDMX.</p>
+              <a
+                className="text-link"
+                href={X_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Seguir en X
+              </a>
+            </article>
           </div>
-
-          <div className="mid-cta">
-            <p className="mid-cta-copy">¿Te late el nivel?</p>
-            <CtaGroup />
-          </div>
-        </section>
-
-        <section
-          className="section reveal"
-          ref={setSectionRef(1)}
-          aria-labelledby="profile-title"
-        >
-          <p className="section-kicker">Perfil</p>
-          <h2 id="profile-title" className="section-title">
-            TI actualizado, no un CV congelado
-          </h2>
-          <ul className="profile-list">
-            <li>
-              Mobile de punta a punta: Android, iOS y builds web con Unity.
-            </li>
-            <li>
-              Producto propio en producción (Lexx), no solo demos de portafolio.
-            </li>
-            <li>
-              Experiencia shipping para empresas y startups — ahora enfocado en
-              lo que está vivo hoy.
-            </li>
-            <li>Basado en CDMX · trabajo remoto o híbrido.</li>
-          </ul>
         </section>
 
         <section
@@ -252,25 +270,25 @@ export default function Portfolio() {
         >
           <p className="section-kicker">Siguiente paso</p>
           <h2 id="contact-title" className="section-title">
-            Hablemos del proyecto
+            Si el problema es engagement en el piso — o un release mobile que
+            tenga que sentirse juego — hablemos.
           </h2>
           <p className="section-lead">
-            Un mensaje directo. Te digo si encajo y cuál sería el siguiente
-            paso.
+            Un mensaje. Te digo si encajo y el siguiente paso.
           </p>
-          <CtaGroup />
+          <CtaGroup showSecondary={false} />
           <nav className="footer-doors" aria-label="Enlaces">
-            <a href={LEXX_URL} target="_blank" rel="noopener noreferrer">
-              Lexx
-            </a>
-            <a href={ITCH_URL} target="_blank" rel="noopener noreferrer">
-              itch.io
+            <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+              LinkedIn
             </a>
             <a href={X_URL} target="_blank" rel="noopener noreferrer">
               X
             </a>
-            <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
-              LinkedIn
+            <a href={ITCH_URL} target="_blank" rel="noopener noreferrer">
+              itch.io
+            </a>
+            <a href={LEXX_URL} target="_blank" rel="noopener noreferrer">
+              Lexx
             </a>
           </nav>
         </section>
@@ -281,7 +299,7 @@ export default function Portfolio() {
         href={WA_URL}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Escríbeme por WhatsApp"
+        aria-label="Hablemos por WhatsApp"
       >
         <WhatsAppIcon />
         <span>WhatsApp</span>
