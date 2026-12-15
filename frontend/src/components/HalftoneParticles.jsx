@@ -12,7 +12,8 @@ function detectTier() {
 }
 
 function sampleImage(img, step) {
-  const maxSide = 420;
+  // Higher res sample so landmark silhouettes survive thinning
+  const maxSide = 640;
   const scale = maxSide / Math.max(img.naturalWidth, img.naturalHeight);
   const w = Math.max(1, Math.round(img.naturalWidth * scale));
   const h = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -20,37 +21,56 @@ function sampleImage(img, step) {
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  // Boost contrast in the sample canvas so dark sky dies and lights pop
+  ctx.filter = "contrast(1.55) brightness(0.92) saturate(1.25)";
   ctx.drawImage(img, 0, 0, w, h);
+  ctx.filter = "none";
   const { data } = ctx.getImageData(0, 0, w, h);
 
   const positions = [];
   const colors = [];
-  const unit = 6.2 / Math.max(w, h);
+  // Fill stage; bias right so left copy clears landmarks
+  const unit = 8.0 / Math.max(w, h);
+  const xBias = 0.95;
 
   for (let y = 0; y < h; y += step) {
     for (let x = 0; x < w; x += step) {
       const i = (y * w + x) * 4;
       if (data[i + 3] < 40) continue;
-      const r = data[i] / 255;
-      const g = data[i + 1] / 255;
-      const b = data[i + 2] / 255;
+      let r = data[i] / 255;
+      let g = data[i + 1] / 255;
+      let b = data[i + 2] / 255;
       const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      // Keep sky mostly empty; keep building lights + silhouettes
-      if (lum < 0.06) continue;
+      // Sparse light maps: keep dim cyan outlines + bright gold landmarks
+      if (lum < 0.05) continue;
 
-      const contrast = Math.min(1, Math.max(0, (lum - 0.08) * 1.45));
-      const accent = Math.random() < 0.025;
+      // Preserve source color (gold Angel, cyan towers) instead of flat gray
+      const lift = 0.35 + lum * 0.75;
+      r = Math.min(1, r * lift + 0.05);
+      g = Math.min(1, g * lift + 0.04);
+      b = Math.min(1, b * lift + 0.03);
 
-      positions.push(
-        (x - w / 2) * unit,
-        -(y - h / 2) * unit,
-        (Math.random() - 0.5) * 0.15,
-      );
-      if (accent) {
-        colors.push(ACCENT.r, ACCENT.g, ACCENT.b);
-      } else {
-        const v = 0.55 + contrast * 0.45;
-        colors.push(v, v * 0.98, v * 0.92);
+      const warm = r > g * 1.08 && r > b * 1.15 && lum > 0.32;
+      if (warm) {
+        r = Math.min(1, r * 1.08);
+        g = Math.min(1, g * 0.95);
+      } else if (Math.random() < 0.008) {
+        r = ACCENT.r;
+        g = ACCENT.g;
+        b = ACCENT.b;
+      }
+
+      // Duplicate brightest pixels so landmark lights read denser
+      const weight = lum > 0.45 ? 2 : 1;
+      for (let n = 0; n < weight; n += 1) {
+        const jx = n === 0 ? 0 : (Math.random() - 0.5) * unit * 0.35;
+        const jy = n === 0 ? 0 : (Math.random() - 0.5) * unit * 0.35;
+        positions.push(
+          (x - w / 2) * unit + xBias + jx,
+          -(y - h / 2) * unit - 0.2 + jy,
+          (Math.random() - 0.5) * 0.06,
+        );
+        colors.push(r, g, b);
       }
     }
   }
@@ -158,8 +178,8 @@ export default function HalftoneParticles({
       let sampled;
       try {
         sampled = thin(
-          sampleImage(img, tier === "desktop" ? 2 : 3),
-          tier === "desktop" ? 12000 : 7000,
+          sampleImage(img, tier === "desktop" ? 1 : 2),
+          tier === "desktop" ? 16000 : 8000,
         );
       } catch {
         showStill();
@@ -192,13 +212,19 @@ export default function HalftoneParticles({
       host.appendChild(renderer.domElement);
 
       scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-      // Landscape CDMX: pull back a bit so the skyline reads as a city
-      camera.position.z = host.clientWidth < 640 ? 9.8 : 8.6;
+      camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+      // Mobile: closer + slight down so landmarks sit behind/above copy
+      // Desktop: pull in, look right into open half
+      const mobile = host.clientWidth < 768;
+      camera.position.z = host.clientWidth < 640 ? 7.2 : 6.8;
+      // Mobile: look slightly down so skyline sits in the empty top band above copy
+      camera.position.x = mobile ? 0.05 : 0.55;
+      camera.position.y = mobile ? -0.55 : 0.05;
 
       geometry = new THREE.BufferGeometry();
       const target = new Float32Array(sampled.positions);
-      const scatter = tier === "mobile" ? 2.2 : 5.5;
+      // Tiny scatter: city must be readable almost immediately
+      const scatter = tier === "mobile" ? 0.55 : 1.1;
       currPos = new Float32Array(
         target.map((v, i) =>
           i % 3 === 2 ? v : v + (Math.random() - 0.5) * scatter,
@@ -213,11 +239,11 @@ export default function HalftoneParticles({
       );
 
       material = new THREE.PointsMaterial({
-        size: tier === "desktop" ? 0.045 : 0.055,
+        size: tier === "desktop" ? 0.034 : 0.042,
         vertexColors: true,
         sizeAttenuation: true,
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.98,
         depthWrite: false,
       });
 
@@ -229,6 +255,9 @@ export default function HalftoneParticles({
         const h = host.clientHeight || 1;
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
+        camera.position.x = w < 768 ? 0.05 : 0.55;
+        camera.position.y = w < 768 ? -0.55 : 0.05;
+        camera.position.z = w < 640 ? 7.2 : 6.8;
         camera.updateProjectionMatrix();
       };
       resize();
@@ -237,10 +266,13 @@ export default function HalftoneParticles({
         const rect = host.getBoundingClientRect();
         const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
         const ny = -(((clientY - rect.top) / rect.height) * 2 - 1);
-        const vFov = (42 * Math.PI) / 180;
+        const vFov = (40 * Math.PI) / 180;
         const halfH = Math.tan(vFov / 2) * camera.position.z;
         const halfW = halfH * camera.aspect;
-        return { x: nx * halfW, y: ny * halfH };
+        return {
+          x: nx * halfW + camera.position.x,
+          y: ny * halfH + camera.position.y,
+        };
       };
 
       const onPointerMove = (e) => {
@@ -293,17 +325,18 @@ export default function HalftoneParticles({
         const dt = Math.min(32, now - t0) / 16.67;
         t0 = now;
         const time = now * 0.001;
-        const radius = tier === "desktop" ? 1.35 : 1.55;
+        const radius = tier === "desktop" ? 1.25 : 1.45;
         const radius2 = radius * radius;
-        const returnSpeed = 0.08 * dt;
-        const push = 0.55 * pointer.strength;
+        // Faster settle so silhouette locks quickly
+        const returnSpeed = 0.12 * dt;
+        const push = 0.5 * pointer.strength;
 
         for (let i = 0; i < currPos.length; i += 3) {
           const bx = basePos[i];
           const by = basePos[i + 1];
           const bz = basePos[i + 2];
           const breath =
-            Math.sin(time * 0.7 + bx * 0.8 + by * 0.6) * 0.035;
+            Math.sin(time * 0.65 + bx * 0.8 + by * 0.6) * 0.022;
 
           let tx = bx;
           let ty = by + breath;
@@ -318,7 +351,7 @@ export default function HalftoneParticles({
               const f = (1 - d / radius) * push;
               tx += (dx / d) * f;
               ty += (dy / d) * f;
-              tz += f * 0.25;
+              tz += f * 0.2;
             }
           }
 

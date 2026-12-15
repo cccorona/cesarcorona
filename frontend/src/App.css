@@ -13,8 +13,8 @@
   --wa: #128c7e;
   --wa-deep: #0e6f64;
   --scrim: rgba(11, 11, 12, 0.9);
-  --pad: 1.25rem;
-  --section-gap: 5rem;
+  --pad: 1.5rem;
+  --section-gap: 3.75rem;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --font-sans: "Archivo", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -104,13 +104,20 @@ img {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(11, 11, 12, 0.25) 0%,
-    transparent 40%,
-    rgba(11, 11, 12, 0.7) 70%,
-    var(--scrim) 100%
-  );
+  background:
+    linear-gradient(
+      90deg,
+      rgba(11, 11, 12, 0.78) 0%,
+      rgba(11, 11, 12, 0.35) 38%,
+      transparent 62%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(11, 11, 12, 0.2) 0%,
+      transparent 35%,
+      rgba(11, 11, 12, 0.55) 72%,
+      rgba(11, 11, 12, 0.88) 100%
+    );
 }
 
 .hero-stage-hint {
@@ -120,10 +127,11 @@ img {
   z-index: 2;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
+  opacity: 0.75;
   pointer-events: none;
 }
 
@@ -148,24 +156,25 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 60%;
-  opacity: 0.55;
-  filter: contrast(1.2) brightness(0.8);
+  object-position: 50% 28%;
+  opacity: 0.88;
+  filter: contrast(1.15) brightness(0.95);
   pointer-events: none;
 }
 
 .hero-copy {
   position: relative;
   z-index: 2;
-  margin: 0;
-  padding: 2.25rem var(--pad) 3.25rem;
-  max-width: 38rem;
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    var(--scrim) 14%,
-    var(--scrim) 100%
-  );
+  margin: 0 auto;
+  padding: 2rem var(--pad) 3.5rem;
+  width: 100%;
+  max-width: 76rem;
+  background: none;
+  border: none;
+}
+
+.hero-copy > * {
+  max-width: 32rem;
 }
 
 .eyebrow {
@@ -360,20 +369,25 @@ img {
 
 .pillar-grid {
   display: grid;
-  gap: 1rem;
+  gap: 1.75rem;
   margin-bottom: 1.5rem;
 }
 
 .pillar {
   display: block;
   text-decoration: none;
-  padding: 1.35rem 0;
-  border-top: 1px solid var(--line);
-  transition: background 0.2s var(--ease);
+  padding: 0 0 1.5rem;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  transition: color 0.2s var(--ease);
 }
 
 .pillar:hover {
-  background: var(--accent-soft);
+  background: none;
+}
+
+.pillar:hover .pillar-title {
+  color: var(--accent);
 }
 
 .pillar-num {
@@ -524,20 +538,24 @@ img {
 
 @media (min-width: 768px) {
   :root {
-    --pad: 2rem;
-    --section-gap: 6.5rem;
+    --pad: 3rem;
+    --section-gap: 4.5rem;
   }
 
   .hero {
-    align-content: center;
+    align-content: end;
   }
 
   .hero-copy {
-    margin: 3.5rem var(--pad);
-    padding: 1.85rem 1.6rem;
-    background: var(--scrim);
-    border: 1px solid var(--line-2);
-    max-width: 34rem;
+    margin: 0 auto;
+    padding: 0 var(--pad) 4.5rem;
+    max-width: 76rem;
+    background: none;
+    border: none;
+  }
+
+  .hero-copy > * {
+    max-width: 30rem;
   }
 
   .hero-stage-hint {
@@ -547,23 +565,22 @@ img {
   }
 
   .halftone-poster {
-    object-position: center 55%;
-    opacity: 0.7;
+    object-position: 58% 42%;
+    opacity: 0.9;
   }
 
   .pillar-grid {
     grid-template-columns: repeat(3, 1fr);
-    gap: 0;
+    gap: 2.25rem;
   }
 
   .pillar {
-    padding: 1.5rem 1.25rem 1.5rem 0;
-    border-top: none;
-    border-right: 1px solid var(--line);
+    padding: 0 0 0.25rem;
+    border: none;
+    border-bottom: none;
   }
 
   .pillar:last-child {
-    border-right: none;
     padding-right: 0;
   }
 
@@ -573,6 +590,11 @@ img {
 }
 
 @media (min-width: 1024px) {
+  :root {
+    --pad: clamp(3rem, 5vw, 5rem);
+    --section-gap: 5rem;
+  }
+
   .page {
     padding-bottom: 3rem;
   }
@@ -581,12 +603,24 @@ img {
     display: none;
   }
 
+  .hero-copy {
+    padding-bottom: 5rem;
+  }
+
+  .hero-copy > * {
+    max-width: 32rem;
+  }
+
   .hero-title {
     max-width: 12ch;
   }
 
   .section-title {
     max-width: 20ch;
+  }
+
+  .section {
+    max-width: 76rem;
   }
 }
 
