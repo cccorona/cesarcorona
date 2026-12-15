@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-const ACCENT = { r: 0, g: 0.85, b: 1 };
+const ACCENT = { r: 0.91, g: 0.65, b: 0.29 }; // warm amber, not Lexx cyan
 
 function detectTier() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -35,10 +35,11 @@ function sampleImage(img, step) {
       const g = data[i + 1] / 255;
       const b = data[i + 2] / 255;
       const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      if (lum < 0.08) continue;
+      // Keep sky mostly empty; keep building lights + silhouettes
+      if (lum < 0.06) continue;
 
-      const contrast = Math.min(1, Math.max(0, (lum - 0.12) * 1.55));
-      const accent = Math.random() < 0.03;
+      const contrast = Math.min(1, Math.max(0, (lum - 0.08) * 1.45));
+      const accent = Math.random() < 0.025;
 
       positions.push(
         (x - w / 2) * unit,
@@ -192,8 +193,8 @@ export default function HalftoneParticles({
 
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-      // Slightly farther on narrow screens so the face isn't a blown-up crop
-      camera.position.z = host.clientWidth < 640 ? 9.4 : 8.2;
+      // Landscape CDMX: pull back a bit so the skyline reads as a city
+      camera.position.z = host.clientWidth < 640 ? 9.8 : 8.6;
 
       geometry = new THREE.BufferGeometry();
       const target = new Float32Array(sampled.positions);
