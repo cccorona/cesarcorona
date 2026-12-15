@@ -222,26 +222,51 @@ export default function Portfolio() {
         </section>
 
         <section
-          className="section reveal"
+          className="section section-process reveal"
           ref={setSectionRef(1)}
           aria-labelledby="process-title"
         >
-          <p className="section-kicker">El trabajo detrás de la idea</p>
-          <h2 id="process-title" className="section-title">
-            No se trata de entregar código. Se trata de cambiar lo que hoy no
-            funciona.
-          </h2>
-          <p className="section-lead">
-            No me quedo en entregar código. Me involucro en entender el
-            problema, elegir qué conviene construir y dejar una base que el
-            equipo pueda operar y hacer crecer. Importa la solución que queda,
-            no la tecnología de moda.
-          </p>
-          <ul className="process-list">
-            <li>Entender el problema que sí vale la pena resolver.</li>
-            <li>Diseñar una experiencia que la gente quiera usar.</li>
-            <li>Construir sistemas que puedan crecer con el negocio.</li>
-          </ul>
+          <div className="process-grid">
+            <div className="process-copy">
+              <p className="section-kicker">El trabajo detrás de la idea</p>
+              <h2 id="process-title" className="section-title process-title">
+                No se trata de entregar código. Se trata de cambiar lo que hoy
+                no funciona.
+              </h2>
+              <p className="section-lead">
+                No me quedo en entregar código. Me involucro en entender el
+                problema, elegir qué conviene construir y dejar una base que el
+                equipo pueda operar y hacer crecer. Importa la solución que
+                queda, no la tecnología de moda.
+              </p>
+            </div>
+            <ol className="process-list">
+              <li>
+                <span className="process-num" aria-hidden="true">
+                  01
+                </span>
+                <span className="process-text">
+                  Entender el problema que sí vale la pena resolver.
+                </span>
+              </li>
+              <li>
+                <span className="process-num" aria-hidden="true">
+                  02
+                </span>
+                <span className="process-text">
+                  Diseñar una experiencia que la gente quiera usar.
+                </span>
+              </li>
+              <li>
+                <span className="process-num" aria-hidden="true">
+                  03
+                </span>
+                <span className="process-text">
+                  Construir sistemas que puedan crecer con el negocio.
+                </span>
+              </li>
+            </ol>
+          </div>
         </section>
 
         <section

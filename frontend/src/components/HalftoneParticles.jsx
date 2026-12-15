@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-const ACCENT = { r: 0.91, g: 0.65, b: 0.29 }; // warm amber, not Lexx cyan
-
 function detectTier() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mem = navigator.deviceMemory || 4;
@@ -12,8 +10,8 @@ function detectTier() {
 }
 
 function sampleImage(img, step) {
-  // Higher res sample so landmark silhouettes survive thinning
-  const maxSide = 640;
+  // Match source silhouette closely: gold Angel + cyan towers on black
+  const maxSide = 720;
   const scale = maxSide / Math.max(img.naturalWidth, img.naturalHeight);
   const w = Math.max(1, Math.round(img.naturalWidth * scale));
   const h = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -21,15 +19,14 @@ function sampleImage(img, step) {
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  // Boost contrast in the sample canvas so dark sky dies and lights pop
-  ctx.filter = "contrast(1.55) brightness(0.92) saturate(1.25)";
+  // Mild contrast only — keep source hue intact
+  ctx.filter = "contrast(1.2) saturate(1.35)";
   ctx.drawImage(img, 0, 0, w, h);
   ctx.filter = "none";
   const { data } = ctx.getImageData(0, 0, w, h);
 
   const positions = [];
   const colors = [];
-  // Fill stage; bias right so left copy clears landmarks
   const unit = 8.0 / Math.max(w, h);
   const xBias = 0.95;
 
@@ -41,34 +38,40 @@ function sampleImage(img, step) {
       let g = data[i + 1] / 255;
       let b = data[i + 2] / 255;
       const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      // Sparse light maps: keep dim cyan outlines + bright gold landmarks
-      if (lum < 0.05) continue;
+      // Keep faint cyan outlines; drop empty sky
+      if (lum < 0.035) continue;
 
-      // Preserve source color (gold Angel, cyan towers) instead of flat gray
-      const lift = 0.35 + lum * 0.75;
-      r = Math.min(1, r * lift + 0.05);
-      g = Math.min(1, g * lift + 0.04);
-      b = Math.min(1, b * lift + 0.03);
+      // Faithful RGB from source — no gray lift, no random amber
+      const warm = r > g * 1.12 && r > b * 1.2 && lum > 0.18;
+      const cool = b > r * 1.05 && b >= g * 0.95 && lum > 0.08;
 
-      const warm = r > g * 1.08 && r > b * 1.15 && lum > 0.32;
       if (warm) {
-        r = Math.min(1, r * 1.08);
-        g = Math.min(1, g * 0.95);
-      } else if (Math.random() < 0.008) {
-        r = ACCENT.r;
-        g = ACCENT.g;
-        b = ACCENT.b;
+        // Ángel gold: push warm without washing to white
+        r = Math.min(1, r * 1.18);
+        g = Math.min(1, g * 1.02);
+        b = Math.min(1, b * 0.72);
+      } else if (cool) {
+        // Torre / Reforma cyan
+        r = Math.min(1, r * 0.78);
+        g = Math.min(1, g * 1.12);
+        b = Math.min(1, b * 1.28);
+      } else {
+        // Street / mid lights: keep hue, slight presence
+        const presence = 0.85 + lum * 0.35;
+        r = Math.min(1, r * presence);
+        g = Math.min(1, g * presence);
+        b = Math.min(1, b * presence);
       }
 
-      // Duplicate brightest pixels so landmark lights read denser
-      const weight = lum > 0.45 ? 2 : 1;
+      // Densify bright landmark cores without jittering silhouette
+      const weight = lum > 0.4 ? 2 : 1;
       for (let n = 0; n < weight; n += 1) {
-        const jx = n === 0 ? 0 : (Math.random() - 0.5) * unit * 0.35;
-        const jy = n === 0 ? 0 : (Math.random() - 0.5) * unit * 0.35;
+        const jx = n === 0 ? 0 : (Math.random() - 0.5) * unit * 0.2;
+        const jy = n === 0 ? 0 : (Math.random() - 0.5) * unit * 0.2;
         positions.push(
           (x - w / 2) * unit + xBias + jx,
           -(y - h / 2) * unit - 0.2 + jy,
-          (Math.random() - 0.5) * 0.06,
+          (Math.random() - 0.5) * 0.04,
         );
         colors.push(r, g, b);
       }
@@ -223,8 +226,8 @@ export default function HalftoneParticles({
 
       geometry = new THREE.BufferGeometry();
       const target = new Float32Array(sampled.positions);
-      // Tiny scatter: city must be readable almost immediately
-      const scatter = tier === "mobile" ? 0.55 : 1.1;
+      // Minimal scatter so gold/cyan silhouette locks fast
+      const scatter = tier === "mobile" ? 0.35 : 0.7;
       currPos = new Float32Array(
         target.map((v, i) =>
           i % 3 === 2 ? v : v + (Math.random() - 0.5) * scatter,
@@ -239,11 +242,11 @@ export default function HalftoneParticles({
       );
 
       material = new THREE.PointsMaterial({
-        size: tier === "desktop" ? 0.034 : 0.042,
+        size: tier === "desktop" ? 0.028 : 0.036,
         vertexColors: true,
         sizeAttenuation: true,
         transparent: true,
-        opacity: 0.98,
+        opacity: 1,
         depthWrite: false,
       });
 
@@ -328,7 +331,7 @@ export default function HalftoneParticles({
         const radius = tier === "desktop" ? 1.25 : 1.45;
         const radius2 = radius * radius;
         // Faster settle so silhouette locks quickly
-        const returnSpeed = 0.12 * dt;
+        const returnSpeed = 0.16 * dt;
         const push = 0.5 * pointer.strength;
 
         for (let i = 0; i < currPos.length; i += 3) {
