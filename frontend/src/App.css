@@ -171,10 +171,17 @@ img {
   max-width: 76rem;
   background: none;
   border: none;
+  /* Let particle stage receive pointer under the copy */
+  pointer-events: none;
 }
 
 .hero-copy > * {
   max-width: 32rem;
+}
+
+.hero-copy a,
+.hero-copy .btn-primary {
+  pointer-events: auto;
 }
 
 .eyebrow {
@@ -487,43 +494,75 @@ img {
   color: var(--ink-2);
 }
 
-.terrain-tag {
-  margin: 0 0 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-}
-
-.case {
-  margin-top: 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--line);
-  max-width: 40rem;
-}
-
-.case-title {
-  margin: 0 0 0.55rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.case p {
-  margin: 0;
-  color: var(--ink-2);
-}
-
 .section-contact {
   padding-bottom: 2rem;
+}
+
+.contact-grid {
+  display: grid;
+  gap: 2rem;
+}
+
+.contact-copy .section-lead {
+  margin-bottom: 1.25rem;
+}
+
+.contact-title {
+  max-width: 16ch;
+}
+
+.contact-accent {
+  display: block;
+  width: 4.5rem;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.7s var(--ease) 0.15s;
+}
+
+.section-contact.is-visible .contact-accent {
+  transform: scaleX(1);
+}
+
+.contact-action .cta-group {
+  gap: 0.85rem;
+}
+
+.contact-action .btn-primary {
+  font-size: 1.02rem;
+  padding: 1.05rem 1.35rem;
+}
+
+.btn-cta-invite {
+  position: relative;
+}
+
+.section-contact.is-visible .btn-cta-invite {
+  animation: cta-invite-pulse 1.1s var(--ease) 0.25s 3;
+}
+
+@keyframes cta-invite-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  45% {
+    transform: scale(1.03);
+    box-shadow: 0 0 0 10px rgba(18, 140, 126, 0);
+  }
+  70% {
+    box-shadow: 0 0 28px rgba(18, 140, 126, 0.35);
+  }
 }
 
 .footer-doors {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem 1.35rem;
-  margin-top: 2rem;
-  padding-top: 1.5rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
   border-top: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -637,6 +676,27 @@ img {
   .process-text {
     font-size: 1.12rem;
   }
+
+  .contact-grid {
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 3rem;
+    align-items: end;
+  }
+
+  .contact-title {
+    max-width: 14ch;
+  }
+
+  .contact-action .btn-primary {
+    width: 100%;
+    justify-content: center;
+    font-size: 1.08rem;
+    padding: 1.15rem 1.5rem;
+  }
+
+  .footer-doors {
+    margin-top: 1.75rem;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -687,5 +747,14 @@ img {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+  }
+
+  .contact-accent {
+    transform: none;
+    transition: none;
+  }
+
+  .section-contact.is-visible .btn-cta-invite {
+    animation: none;
   }
 }

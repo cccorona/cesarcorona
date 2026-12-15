@@ -270,66 +270,53 @@ export default function Portfolio() {
         </section>
 
         <section
-          className="section reveal"
-          ref={setSectionRef(2)}
-          aria-labelledby="terrain-title"
-        >
-          <p className="section-kicker">En el terreno</p>
-          <p className="terrain-tag">Salud · Experiencia de producto más confiable</p>
-          <h2 id="terrain-title" className="section-title">
-            Las buenas ideas también se sienten.
-          </h2>
-          <article className="case">
-            <h3 className="case-title">Farmacia San Pablo</h3>
-            <p>
-              Evolución de una app de salud de alta demanda: decisiones de
-              arquitectura y experiencia enfocadas en que comprar y encontrar
-              productos sea más claro y confiable.
-            </p>
-          </article>
-        </section>
-
-        <section
           className="section section-contact reveal"
           id="contacto"
-          ref={setSectionRef(3)}
+          ref={setSectionRef(2)}
           aria-labelledby="contact-title"
         >
-          <p className="section-kicker">
-            El siguiente nivel empieza con una conversación
-          </p>
-          <h2 id="contact-title" className="section-title">
-            ¿Qué te gustaría hacer posible?
-          </h2>
-          <p className="section-lead">
-            Cuéntame qué le está quitando tiempo, energía o potencial a tu
-            negocio. Empecemos por ahí.
-          </p>
-          <div className="cta-group is-static">
-            <a
-              className="btn-primary"
-              href={WA_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <WhatsAppIcon />
-              Hablemos de lo que te frena
-            </a>
-            <p className="cta-reassure">
-              Respondo el mismo día · CDMX · sin formulario
-            </p>
+          <div className="contact-grid">
+            <div className="contact-copy">
+              <p className="section-kicker">
+                El siguiente nivel empieza con una conversación
+              </p>
+              <h2 id="contact-title" className="section-title contact-title">
+                ¿Qué te gustaría hacer posible?
+              </h2>
+              <p className="section-lead">
+                Cuéntame qué le está quitando tiempo, energía o potencial a tu
+                negocio. Empecemos por ahí.
+              </p>
+              <span className="contact-accent" aria-hidden="true" />
+            </div>
+            <div className="contact-action">
+              <div className="cta-group is-static">
+                <a
+                  className="btn-primary btn-cta-invite"
+                  href={WA_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <WhatsAppIcon />
+                  Hablemos de lo que te frena
+                </a>
+                <p className="cta-reassure">
+                  Respondo el mismo día · CDMX · sin formulario
+                </p>
+              </div>
+              <nav className="footer-doors" aria-label="Enlaces">
+                <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+                  LinkedIn
+                </a>
+                <a href={X_URL} target="_blank" rel="noopener noreferrer">
+                  X
+                </a>
+                <a href={ITCH_URL} target="_blank" rel="noopener noreferrer">
+                  itch.io
+                </a>
+              </nav>
+            </div>
           </div>
-          <nav className="footer-doors" aria-label="Enlaces">
-            <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
-              LinkedIn
-            </a>
-            <a href={X_URL} target="_blank" rel="noopener noreferrer">
-              X
-            </a>
-            <a href={ITCH_URL} target="_blank" rel="noopener noreferrer">
-              itch.io
-            </a>
-          </nav>
         </section>
       </main>
 
