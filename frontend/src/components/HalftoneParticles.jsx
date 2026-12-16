@@ -183,10 +183,14 @@ export default function HalftoneParticles({
 
       let sampled;
       try {
-        sampled = thin(
-          sampleImage(img, tier === "desktop" ? 1 : 2),
-          tier === "desktop" ? 16000 : 8000,
+        const refArea = 1280 * 720;
+        const areaScale = Math.min(
+          2.2,
+          Math.max(1, ((host.clientWidth || 1) * (host.clientHeight || 1)) / refArea),
         );
+        const budget =
+          tier === "desktop" ? Math.round(16000 * areaScale) : 8000;
+        sampled = thin(sampleImage(img, tier === "desktop" ? 1 : 2), budget);
       } catch {
         showStill();
         return;
@@ -255,10 +259,11 @@ export default function HalftoneParticles({
         new THREE.Float32BufferAttribute(sampled.colors, 3),
       );
 
+      // Constant on-screen px so the city stays crisp at any viewport size
       material = new THREE.PointsMaterial({
-        size: tier === "desktop" ? 0.028 : 0.036,
+        size: tier === "desktop" ? 1.65 : 1.9,
         vertexColors: true,
-        sizeAttenuation: true,
+        sizeAttenuation: false,
         transparent: true,
         opacity: 1,
         depthWrite: false,
