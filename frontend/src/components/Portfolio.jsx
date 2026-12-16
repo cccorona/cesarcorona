@@ -133,9 +133,6 @@ export default function Portfolio() {
               <WhatsAppIcon />
               Mándame un WhatsApp
             </a>
-            <a className="text-link hero-unlock" href="#posibilidades">
-              Elige qué quieres desbloquear ↓
-            </a>
           </div>
         </div>
       </header>
