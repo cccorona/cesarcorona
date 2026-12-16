@@ -27,6 +27,190 @@ function WhatsAppIcon() {
   );
 }
 
+const glyphProps = {
+  width: 30,
+  height: 30,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.4,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+};
+
+function PhoneGlyph() {
+  return (
+    <svg {...glyphProps}>
+      <rect x="7" y="2.5" width="10" height="19" rx="2.2" />
+      <path d="M11 18.5h2" />
+    </svg>
+  );
+}
+
+function GamepadGlyph() {
+  return (
+    <svg {...glyphProps}>
+      <path d="M6 7.5h12a4 4 0 0 1 4 4V14a3 3 0 0 1-5.2 2L15 14H9l-1.8 2A3 3 0 0 1 2 14v-2.5a4 4 0 0 1 4-4z" />
+      <path d="M8 9.8v3.4M6.3 11.5h3.4" />
+      <circle cx="16" cy="10.8" r="0.7" />
+      <circle cx="18" cy="12.8" r="0.7" />
+    </svg>
+  );
+}
+
+function NodesGlyph() {
+  return (
+    <svg {...glyphProps}>
+      <circle cx="5" cy="6" r="2" />
+      <circle cx="19" cy="6" r="2" />
+      <circle cx="12" cy="18" r="2" />
+      <path d="M7 6h10M6.1 7.7l4.8 8.6M17.9 7.7l-4.8 8.6" />
+    </svg>
+  );
+}
+
+function PlusGlyph() {
+  return (
+    <svg {...glyphProps}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+const POSSIBILITIES = [
+  {
+    id: "movil",
+    num: "01",
+    title: "Móvil",
+    hook: "Apps que la gente disfruta.",
+    detail: "iOS y Android, de la idea a una app lista para crecer.",
+    Glyph: PhoneGlyph,
+  },
+  {
+    id: "juegos",
+    num: "02",
+    title: "Videojuegos",
+    hook: "Mundos que invitan a entrar.",
+    detail:
+      "Juegos y experiencias interactivas: lo que siente el jugador y los sistemas detrás.",
+    Glyph: GamepadGlyph,
+  },
+  {
+    id: "sistemas",
+    num: "03",
+    title: "Sistemas de negocio",
+    hook: "Menos fricción, más tiempo.",
+    detail: "Herramientas e integraciones que ordenan la operación.",
+    Glyph: NodesGlyph,
+  },
+  {
+    id: "otro",
+    num: "04",
+    title: "Otro reto",
+    hook: "Cuéntame el tuyo.",
+    detail: "",
+    Glyph: PlusGlyph,
+  },
+];
+
+function ConsoleMenu() {
+  const [active, setActive] = useState(0);
+  const headRefs = useRef([]);
+  const intentRef = useRef(0);
+
+  useEffect(() => () => clearTimeout(intentRef.current), []);
+
+  const activateSoon = (index) => {
+    clearTimeout(intentRef.current);
+    intentRef.current = setTimeout(() => setActive(index), 70);
+  };
+
+  const cancelIntent = () => clearTimeout(intentRef.current);
+
+  const onKeyDown = (event) => {
+    const last = POSSIBILITIES.length - 1;
+    let next = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      next = active === last ? 0 : active + 1;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      next = active === 0 ? last : active - 1;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = last;
+    }
+    if (next === null) return;
+    event.preventDefault();
+    cancelIntent();
+    setActive(next);
+    headRefs.current[next]?.focus();
+  };
+
+  return (
+    <div
+      className="console-menu"
+      role="group"
+      aria-label="Qué puedo construir contigo"
+      onKeyDown={onKeyDown}
+      onMouseLeave={cancelIntent}
+    >
+      {POSSIBILITIES.map((item, index) => {
+        const isActive = index === active;
+        const { Glyph } = item;
+        return (
+          <div
+            key={item.id}
+            className={`console-tile${isActive ? " is-active" : ""}${
+              item.id === "otro" ? " is-minor" : ""
+            }`}
+            onMouseEnter={() => activateSoon(index)}
+          >
+            <button
+              type="button"
+              ref={(el) => {
+                headRefs.current[index] = el;
+              }}
+              className="console-head"
+              aria-expanded={isActive}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => {
+                cancelIntent();
+                setActive(index);
+              }}
+              onFocus={() => setActive(index)}
+            >
+              <span className="console-top">
+                <span className="console-glyph">
+                  <Glyph />
+                </span>
+                <span className="console-num">{item.num}</span>
+              </span>
+              <span className="console-title">{item.title}</span>
+            </button>
+            <div className="console-more">
+              <div className="console-more-inner">
+                <p className="console-hook">{item.hook}</p>
+                {item.detail ? (
+                  <p className="console-detail">{item.detail}</p>
+                ) : null}
+                <a
+                  className="console-cta"
+                  href={WA_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Escríbeme <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Portfolio() {
   const [heroReady, setHeroReady] = useState(false);
   const [mountFx, setMountFx] = useState(false);
@@ -140,75 +324,11 @@ export default function Portfolio() {
           ref={setSectionRef(0)}
           aria-labelledby="problem-title"
         >
-          <p className="section-kicker">
-            Empecemos por el problema, no por la tecnología
-          </p>
           <h2 id="problem-title" className="section-title">
             ¿Qué necesitas hacer posible?
           </h2>
-          <p className="section-lead">
-            No necesitas otra pantalla. Necesitas que algo importante empiece a
-            funcionar mejor.
-          </p>
 
-          <div className="pillar-grid">
-            <a className="pillar" href={WA_URL} target="_blank" rel="noopener noreferrer">
-              <span className="pillar-num">01</span>
-              <h3 className="pillar-title">Móvil</h3>
-              <p className="pillar-hook">
-                Apps que convierten una necesidad en una gran experiencia.
-              </p>
-              <p>
-                Diseño y construyo aplicaciones para iOS y Android que hacen más
-                fácil la vida de tus usuarios y más valioso el producto de tu
-                negocio.
-              </p>
-              <p className="pillar-foot">
-                De la idea y los flujos a una app lista para evolucionar.
-              </p>
-            </a>
-
-            <a className="pillar" href={WA_URL} target="_blank" rel="noopener noreferrer">
-              <span className="pillar-num">02</span>
-              <h3 className="pillar-title">Videojuegos</h3>
-              <p className="pillar-hook">
-                Juegos con una idea clara y un mundo que invita a entrar.
-              </p>
-              <p>
-                Diseño y desarrollo videojuegos y experiencias interactivas,
-                cuidando tanto lo que siente el jugador como los sistemas que
-                hacen funcionar cada partida.
-              </p>
-              <p className="pillar-foot">
-                De la experiencia jugable a un mundo que se sostiene.
-              </p>
-            </a>
-
-            <a className="pillar" href={WA_URL} target="_blank" rel="noopener noreferrer">
-              <span className="pillar-num">03</span>
-              <h3 className="pillar-title">Sistemas de negocio</h3>
-              <p className="pillar-hook">
-                Sistemas que quitan fricción al trabajo de cada día.
-              </p>
-              <p>
-                Diseño y construyo herramientas, plataformas e integraciones
-                para ordenar operaciones complejas y ayudar a los equipos a
-                avanzar con confianza.
-              </p>
-              <p className="pillar-foot">
-                Procesos más claros. Sistemas preparados para cambiar.
-              </p>
-            </a>
-          </div>
-
-          <a
-            className="btn-secondary pillar-alt"
-            href={WA_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Tengo un reto distinto
-          </a>
+          <ConsoleMenu />
         </section>
 
         <section
