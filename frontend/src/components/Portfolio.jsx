@@ -105,9 +105,6 @@ export default function Portfolio() {
               decoding="async"
             />
           )}
-          <p className="hero-stage-hint">
-            Un mundo en construcción · mueve el cursor para explorar
-          </p>
         </div>
 
         <div className="hero-copy">

@@ -238,6 +238,19 @@ export default function HalftoneParticles({
       );
       basePos = target;
 
+      // Per-particle idle seeds — loose drift, not a shared wave
+      const pointCount = sampled.count;
+      const phaseX = new Float32Array(pointCount);
+      const phaseY = new Float32Array(pointCount);
+      const phaseZ = new Float32Array(pointCount);
+      const freq = new Float32Array(pointCount);
+      for (let i = 0; i < pointCount; i += 1) {
+        phaseX[i] = Math.random() * Math.PI * 2;
+        phaseY[i] = Math.random() * Math.PI * 2;
+        phaseZ[i] = Math.random() * Math.PI * 2;
+        freq[i] = 0.35 + Math.random() * 0.55;
+      }
+
       geometry.setAttribute("position", new THREE.BufferAttribute(currPos, 3));
       geometry.setAttribute(
         "color",
@@ -338,15 +351,19 @@ export default function HalftoneParticles({
         const push = 0.5 * pointer.strength;
 
         for (let i = 0; i < currPos.length; i += 3) {
+          const pi = i / 3;
           const bx = basePos[i];
           const by = basePos[i + 1];
           const bz = basePos[i + 2];
-          const breath =
-            Math.sin(time * 0.65 + bx * 0.8 + by * 0.6) * 0.022;
+          const f = freq[pi];
+          // Independent micro-drift — dust/loose particles, not a wave
+          const driftX = Math.sin(time * f + phaseX[pi]) * 0.012;
+          const driftY = Math.cos(time * (f * 0.85) + phaseY[pi]) * 0.014;
+          const driftZ = Math.sin(time * (f * 1.1) + phaseZ[pi]) * 0.008;
 
-          let tx = bx;
-          let ty = by + breath;
-          let tz = bz;
+          let tx = bx + driftX;
+          let ty = by + driftY;
+          let tz = bz + driftZ;
 
           if (pointer.strength > 0.01) {
             const dx = bx - pointer.x;
@@ -354,10 +371,10 @@ export default function HalftoneParticles({
             const d2 = dx * dx + dy * dy;
             if (d2 < radius2 && d2 > 0.0001) {
               const d = Math.sqrt(d2);
-              const f = (1 - d / radius) * push;
-              tx += (dx / d) * f;
-              ty += (dy / d) * f;
-              tz += f * 0.2;
+              const force = (1 - d / radius) * push;
+              tx += (dx / d) * force;
+              ty += (dy / d) * force;
+              tz += force * 0.2;
             }
           }
 

@@ -121,21 +121,6 @@ img {
     );
 }
 
-.hero-stage-hint {
-  position: absolute;
-  left: var(--pad);
-  bottom: 1rem;
-  z-index: 2;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-  opacity: 0.75;
-  pointer-events: none;
-}
-
 .halftone-host {
   position: absolute;
   inset: 0;
@@ -636,12 +621,6 @@ img {
   .eyebrow {
     margin-bottom: 0.45rem;
     white-space: nowrap;
-  }
-
-  .hero-stage-hint {
-    left: auto;
-    right: clamp(1.25rem, 3.2vw, 2.25rem);
-    bottom: 1.25rem;
   }
 
   .halftone-poster {
