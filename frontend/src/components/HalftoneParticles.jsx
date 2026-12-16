@@ -27,8 +27,9 @@ function sampleImage(img, step) {
 
   const positions = [];
   const colors = [];
-  const unit = 8.0 / Math.max(w, h);
-  const xBias = 0.95;
+  const unit = 8.4 / Math.max(w, h);
+  // Mild right bias — city still owns the stage, left isn't a black void
+  const xBias = 0.35;
 
   for (let y = 0; y < h; y += step) {
     for (let x = 0; x < w; x += step) {
@@ -219,10 +220,10 @@ export default function HalftoneParticles({
       // Mobile: closer + slight down so landmarks sit behind/above copy
       // Desktop: pull in, look right into open half
       const mobile = host.clientWidth < 768;
-      camera.position.z = host.clientWidth < 640 ? 7.2 : 6.8;
-      // Mobile: look slightly down so skyline sits in the empty top band above copy
-      camera.position.x = mobile ? 0.05 : 0.55;
-      camera.position.y = mobile ? -0.55 : 0.05;
+      // Desktop: pull in so CDMX fills the viewport; slight right look only
+      camera.position.z = host.clientWidth < 640 ? 7.0 : 6.4;
+      camera.position.x = mobile ? 0.05 : 0.12;
+      camera.position.y = mobile ? -0.55 : 0.08;
 
       geometry = new THREE.BufferGeometry();
       const target = new Float32Array(sampled.positions);
@@ -258,9 +259,9 @@ export default function HalftoneParticles({
         const h = host.clientHeight || 1;
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
-        camera.position.x = w < 768 ? 0.05 : 0.55;
-        camera.position.y = w < 768 ? -0.55 : 0.05;
-        camera.position.z = w < 640 ? 7.2 : 6.8;
+        camera.position.x = w < 768 ? 0.05 : 0.12;
+        camera.position.y = w < 768 ? -0.55 : 0.08;
+        camera.position.z = w < 640 ? 7.0 : 6.4;
         camera.updateProjectionMatrix();
       };
       resize();
