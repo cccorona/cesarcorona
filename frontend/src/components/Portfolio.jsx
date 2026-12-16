@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
+import { getHeroCity } from "../lib/heroCity";
 import ConsoleParticles from "./ConsoleParticles";
 
 const HalftoneParticles = lazy(() => import("./HalftoneParticles"));
@@ -13,7 +14,8 @@ const LINKEDIN_URL =
   "https://www.linkedin.com/in/cesar-cabrera-corona-b1269775/";
 const X_URL = "https://x.com/ceccorona";
 const ITCH_URL = "https://ccoronacesar.itch.io/";
-const HERO_SRC = `${process.env.PUBLIC_URL || ""}/hero-source.png`;
+const HERO = getHeroCity();
+const HERO_SRC = HERO.src;
 
 function WhatsAppIcon() {
   return (
@@ -269,7 +271,10 @@ export default function Portfolio() {
         Saltar al contenido
       </a>
 
-      <header className={`hero ${heroReady ? "is-ready" : ""}`}>
+      <header
+        className={`hero ${heroReady ? "is-ready" : ""}`}
+        data-city={HERO.id}
+      >
         <div className="hero-stage" aria-hidden="true">
           {mountFx ? (
             <Suspense

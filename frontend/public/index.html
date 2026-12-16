@@ -34,6 +34,38 @@
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230B0B0C'/%3E%3Crect x='18' y='28' width='8' height='24' fill='%23E8A54B'/%3E%3Crect x='28' y='18' width='8' height='34' fill='%23F2EFE9'/%3E%3Crect x='38' y='24' width='8' height='28' fill='%23BDB9B1'/%3E%3C/svg%3E"
     />
+    <script>
+      (function () {
+        var map = {
+          "Europe/Prague": "praga",
+          "Europe/Madrid": "madrid",
+          "America/New_York": "nyc",
+          "Asia/Tokyo": "tokio",
+          "America/Argentina/Buenos_Aires": "buenosaires",
+          "America/Buenos_Aires": "buenosaires",
+        };
+        var id = "cdmx";
+        try {
+          var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          if (map[tz]) id = map[tz];
+        } catch (e) {}
+        var src = "%PUBLIC_URL%/hero/" + id + ".webp";
+        window.__HERO__ = { id: id, src: src };
+        var link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "image";
+        link.type = "image/webp";
+        link.href = src;
+        link.setAttribute("fetchpriority", "high");
+        document.head.appendChild(link);
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Syne:wght@800&display=swap"
+    />
     <title>Cesar Corona | Lo que imaginas. Hecho para funcionar.</title>
   </head>
   <body>

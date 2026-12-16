@@ -105,7 +105,7 @@ function thin(sampled, maxPoints) {
 }
 
 export default function HalftoneParticles({
-  src = `${process.env.PUBLIC_URL || ""}/hero-source.png`,
+  src = `${process.env.PUBLIC_URL || ""}/hero/cdmx.webp`,
   className = "",
 }) {
   const hostRef = useRef(null);
