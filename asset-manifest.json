@@ -1,17 +1,17 @@
 {
   "files": {
-    "main.css": "/cesarcorona/static/css/main.f228adca.css",
-    "main.js": "/cesarcorona/static/js/main.c7246314.js",
-    "static/js/195.fbad62d8.chunk.js": "/cesarcorona/static/js/195.fbad62d8.chunk.js",
+    "main.css": "/cesarcorona/static/css/main.8ca81159.css",
+    "main.js": "/cesarcorona/static/js/main.37abaeda.js",
+    "static/js/195.e2960aa1.chunk.js": "/cesarcorona/static/js/195.e2960aa1.chunk.js",
     "static/js/408.8cd40a35.chunk.js": "/cesarcorona/static/js/408.8cd40a35.chunk.js",
     "index.html": "/cesarcorona/index.html",
-    "main.f228adca.css.map": "/cesarcorona/static/css/main.f228adca.css.map",
-    "main.c7246314.js.map": "/cesarcorona/static/js/main.c7246314.js.map",
-    "195.fbad62d8.chunk.js.map": "/cesarcorona/static/js/195.fbad62d8.chunk.js.map",
+    "main.8ca81159.css.map": "/cesarcorona/static/css/main.8ca81159.css.map",
+    "main.37abaeda.js.map": "/cesarcorona/static/js/main.37abaeda.js.map",
+    "195.e2960aa1.chunk.js.map": "/cesarcorona/static/js/195.e2960aa1.chunk.js.map",
     "408.8cd40a35.chunk.js.map": "/cesarcorona/static/js/408.8cd40a35.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.f228adca.css",
-    "static/js/main.c7246314.js"
+    "static/css/main.8ca81159.css",
+    "static/js/main.37abaeda.js"
   ]
 }

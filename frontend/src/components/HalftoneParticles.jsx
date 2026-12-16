@@ -317,10 +317,12 @@ export default function HalftoneParticles({
 
       host.addEventListener("pointermove", onPointerMove);
       host.addEventListener("pointerleave", onPointerLeave);
+      host.addEventListener("pointercancel", onPointerLeave);
       host.addEventListener("pointerdown", onPointerDown);
       detachInput = () => {
         host.removeEventListener("pointermove", onPointerMove);
         host.removeEventListener("pointerleave", onPointerLeave);
+        host.removeEventListener("pointercancel", onPointerLeave);
         host.removeEventListener("pointerdown", onPointerDown);
       };
 

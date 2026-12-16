@@ -219,6 +219,7 @@ function ConsoleMenu() {
 export default function Portfolio() {
   const [heroReady, setHeroReady] = useState(false);
   const [mountFx, setMountFx] = useState(false);
+  const [contactInView, setContactInView] = useState(false);
   const sectionsRef = useRef([]);
 
   useEffect(() => {
@@ -258,6 +259,17 @@ export default function Portfolio() {
       { threshold: 0.12, rootMargin: "0px 0px -36px 0px" },
     );
     sectionsRef.current.forEach((el) => el && observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const target = document.getElementById("contacto");
+    if (!target) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => setContactInView(entry.isIntersecting),
+      { threshold: 0.35 },
+    );
+    observer.observe(target);
     return () => observer.disconnect();
   }, []);
 
@@ -428,14 +440,15 @@ export default function Portfolio() {
       </main>
 
       <a
-        className="sticky-wa"
+        className={`sticky-wa${contactInView ? " is-hidden" : ""}`}
         href={WA_URL}
+        tabIndex={contactInView ? -1 : undefined}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Escríbeme por WhatsApp"
       >
         <WhatsAppIcon />
-        <span>WhatsApp</span>
+        <span>Escríbeme</span>
       </a>
     </div>
   );
