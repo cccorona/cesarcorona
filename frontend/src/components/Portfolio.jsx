@@ -131,15 +131,12 @@ export default function Portfolio() {
               rel="noopener noreferrer"
             >
               <WhatsAppIcon />
-              Hablemos de lo que te frena
+              Mándame un WhatsApp
             </a>
-            <a className="btn-secondary" href="#posibilidades">
-              Explora lo que podemos cambiar
+            <a className="text-link hero-unlock" href="#posibilidades">
+              Elige qué quieres desbloquear ↓
             </a>
           </div>
-          <a className="text-link hero-unlock" href="#posibilidades">
-            Elige qué quieres desbloquear
-          </a>
         </div>
       </header>
 
@@ -226,47 +223,42 @@ export default function Portfolio() {
           ref={setSectionRef(1)}
           aria-labelledby="process-title"
         >
-          <div className="process-grid">
-            <div className="process-copy">
-              <p className="section-kicker">El trabajo detrás de la idea</p>
-              <h2 id="process-title" className="section-title process-title">
-                No se trata de entregar código. Se trata de cambiar lo que hoy
-                no funciona.
-              </h2>
-              <p className="section-lead">
-                No me quedo en entregar código. Me involucro en entender el
-                problema, elegir qué conviene construir y dejar una base que el
-                equipo pueda operar y hacer crecer. Importa la solución que
-                queda, no la tecnología de moda.
-              </p>
-            </div>
-            <ol className="process-list">
-              <li>
-                <span className="process-num" aria-hidden="true">
-                  01
-                </span>
-                <span className="process-text">
-                  Entender el problema que sí vale la pena resolver.
-                </span>
-              </li>
-              <li>
-                <span className="process-num" aria-hidden="true">
-                  02
-                </span>
-                <span className="process-text">
-                  Diseñar una experiencia que la gente quiera usar.
-                </span>
-              </li>
-              <li>
-                <span className="process-num" aria-hidden="true">
-                  03
-                </span>
-                <span className="process-text">
-                  Construir sistemas que puedan crecer con el negocio.
-                </span>
-              </li>
-            </ol>
-          </div>
+          <p className="section-kicker">El trabajo detrás de la idea</p>
+          <h2 id="process-title" className="section-title process-title">
+            No se trata de entregar código. Se trata de cambiar lo que hoy no
+            funciona.
+          </h2>
+          <p className="section-lead process-lead">
+            Me involucro en entender el problema, elegir qué conviene construir
+            y dejar una base que el equipo pueda operar y hacer crecer. Importa
+            la solución que queda, no la tecnología de moda.
+          </p>
+          <ol className="process-list">
+            <li>
+              <span className="process-num" aria-hidden="true">
+                01
+              </span>
+              <span className="process-text">
+                Entender el problema que sí vale la pena resolver.
+              </span>
+            </li>
+            <li>
+              <span className="process-num" aria-hidden="true">
+                02
+              </span>
+              <span className="process-text">
+                Diseñar una experiencia que la gente quiera usar.
+              </span>
+            </li>
+            <li>
+              <span className="process-num" aria-hidden="true">
+                03
+              </span>
+              <span className="process-text">
+                Construir sistemas que puedan crecer con el negocio.
+              </span>
+            </li>
+          </ol>
         </section>
 
         <section
@@ -275,48 +267,42 @@ export default function Portfolio() {
           ref={setSectionRef(2)}
           aria-labelledby="contact-title"
         >
-          <div className="contact-grid">
-            <div className="contact-copy">
-              <p className="section-kicker">
-                El siguiente nivel empieza con una conversación
-              </p>
-              <h2 id="contact-title" className="section-title contact-title">
-                ¿Qué te gustaría hacer posible?
-              </h2>
-              <p className="section-lead">
-                Cuéntame qué le está quitando tiempo, energía o potencial a tu
-                negocio. Empecemos por ahí.
-              </p>
-              <span className="contact-accent" aria-hidden="true" />
-            </div>
-            <div className="contact-action">
-              <div className="cta-group is-static">
-                <a
-                  className="btn-primary btn-cta-invite"
-                  href={WA_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <WhatsAppIcon />
-                  Hablemos de lo que te frena
-                </a>
-                <p className="cta-reassure">
-                  Respondo el mismo día · CDMX · sin formulario
-                </p>
-              </div>
-              <nav className="footer-doors" aria-label="Enlaces">
-                <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
-                  LinkedIn
-                </a>
-                <a href={X_URL} target="_blank" rel="noopener noreferrer">
-                  X
-                </a>
-                <a href={ITCH_URL} target="_blank" rel="noopener noreferrer">
-                  itch.io
-                </a>
-              </nav>
-            </div>
+          <p className="section-kicker">
+            El siguiente nivel empieza con una conversación
+          </p>
+          <h2 id="contact-title" className="section-title contact-title">
+            ¿Qué te gustaría hacer posible?
+          </h2>
+          <p className="section-lead">
+            Cuéntame qué le está quitando tiempo, energía o potencial a tu
+            negocio. Empecemos por ahí.
+          </p>
+          <span className="contact-accent" aria-hidden="true" />
+          <div className="contact-action">
+            <a
+              className="btn-primary btn-cta-invite"
+              href={WA_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <WhatsAppIcon />
+              Mándame un WhatsApp
+            </a>
+            <p className="cta-reassure">
+              Respondo el mismo día · CDMX · sin formulario
+            </p>
           </div>
+          <nav className="footer-doors" aria-label="Enlaces">
+            <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+              LinkedIn
+            </a>
+            <a href={X_URL} target="_blank" rel="noopener noreferrer">
+              X
+            </a>
+            <a href={ITCH_URL} target="_blank" rel="noopener noreferrer">
+              itch.io
+            </a>
+          </nav>
         </section>
       </main>
 
@@ -325,7 +311,7 @@ export default function Portfolio() {
         href={WA_URL}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Hablemos de lo que te frena"
+        aria-label="Mándame un WhatsApp"
       >
         <WhatsAppIcon />
         <span>WhatsApp</span>
