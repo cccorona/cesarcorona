@@ -238,17 +238,15 @@ export default function HalftoneParticles({
       );
       basePos = target;
 
-      // Per-particle idle seeds — loose drift, not a shared wave
+      // Per-particle phase only — silhouette stays locked (no XY scatter)
       const pointCount = sampled.count;
-      const phaseX = new Float32Array(pointCount);
       const phaseY = new Float32Array(pointCount);
       const phaseZ = new Float32Array(pointCount);
       const freq = new Float32Array(pointCount);
       for (let i = 0; i < pointCount; i += 1) {
-        phaseX[i] = Math.random() * Math.PI * 2;
         phaseY[i] = Math.random() * Math.PI * 2;
         phaseZ[i] = Math.random() * Math.PI * 2;
-        freq[i] = 0.35 + Math.random() * 0.55;
+        freq[i] = 0.4 + Math.random() * 0.5;
       }
 
       geometry.setAttribute("position", new THREE.BufferAttribute(currPos, 3));
@@ -356,12 +354,12 @@ export default function HalftoneParticles({
           const by = basePos[i + 1];
           const bz = basePos[i + 2];
           const f = freq[pi];
-          // Independent micro-drift — dust/loose particles, not a wave
-          const driftX = Math.sin(time * f + phaseX[pi]) * 0.012;
-          const driftY = Math.cos(time * (f * 0.85) + phaseY[pi]) * 0.014;
-          const driftZ = Math.sin(time * (f * 1.1) + phaseZ[pi]) * 0.008;
+          // Same silhouette as before: X locked; only independent Y/Z bob
+          // (replaces shared spatial wave — no render/framing changes)
+          const driftY = Math.sin(time * f + phaseY[pi]) * 0.018;
+          const driftZ = Math.cos(time * (f * 0.9) + phaseZ[pi]) * 0.005;
 
-          let tx = bx + driftX;
+          let tx = bx;
           let ty = by + driftY;
           let tz = bz + driftZ;
 
