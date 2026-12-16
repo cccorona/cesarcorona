@@ -605,28 +605,28 @@ img {
     top: clamp(4vh, 7vh, 10vh);
     bottom: auto;
     margin: 0;
-    /* Match section pad — comfortable left margin, no recentered column */
+    /* Left column only — leave CDMX art clear on the right */
     padding: 0 var(--pad);
-    max-width: none;
-    width: auto;
+    max-width: min(22rem, 34vw);
+    width: 100%;
     background: none;
     border: none;
   }
 
   .hero-copy > * {
-    max-width: min(36rem, 44vw);
+    max-width: 100%;
   }
 
   .hero-title {
-    font-size: clamp(2.35rem, 4.6vw, 3.75rem);
-    max-width: 12ch;
-    margin-bottom: 0.85rem;
+    font-size: clamp(2.1rem, 3.6vw, 2.85rem);
+    max-width: 9ch;
+    margin-bottom: 0.75rem;
   }
 
   .hero-support {
-    max-width: 25ch;
+    max-width: 24ch;
     margin-bottom: 1.1rem;
-    font-size: 1.05rem;
+    font-size: 1.02rem;
   }
 
   .brand-name {
@@ -635,6 +635,7 @@ img {
 
   .eyebrow {
     margin-bottom: 0.45rem;
+    white-space: nowrap;
   }
 
   .hero-stage-hint {
@@ -719,19 +720,20 @@ img {
   .hero-copy {
     top: clamp(3.5vh, 6vh, 9vh);
     padding: 0 var(--pad);
+    max-width: min(24rem, 32vw);
   }
 
   .hero-copy > * {
-    max-width: min(38rem, 42vw);
+    max-width: 100%;
   }
 
   .hero-title {
-    max-width: 12ch;
-    font-size: clamp(2.6rem, 4.8vw, 4.1rem);
+    max-width: 9ch;
+    font-size: clamp(2.25rem, 3.4vw, 3.1rem);
   }
 
   .hero-support {
-    max-width: 26ch;
+    max-width: 24ch;
   }
 
   .section-title {
