@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Syne:wght@700;800&display=swap");
 
 :root {
   --bg: #0b0b0c;
@@ -18,6 +18,7 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --font-sans: "Archivo", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Syne", var(--font-sans);
 }
 
 *,
@@ -213,10 +214,11 @@ img {
 
 .hero-title {
   margin: 0 0 1rem;
+  font-family: var(--font-display);
   font-weight: 800;
   font-size: clamp(2rem, 8vw, 3.25rem);
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
   opacity: 0;
   transform: translateY(16px);
   transition:
@@ -603,8 +605,8 @@ img {
     top: clamp(4vh, 7vh, 10vh);
     bottom: auto;
     margin: 0;
-    /* Flush to viewport edge — no recentered max-width column */
-    padding: 0 clamp(1.25rem, 2.5vw, 2rem);
+    /* Match section pad — comfortable left margin, no recentered column */
+    padding: 0 var(--pad);
     max-width: none;
     width: auto;
     background: none;
@@ -616,8 +618,8 @@ img {
   }
 
   .hero-title {
-    font-size: clamp(2.6rem, 5.2vw, 4.35rem);
-    max-width: 15ch;
+    font-size: clamp(2.35rem, 4.6vw, 3.75rem);
+    max-width: 12ch;
     margin-bottom: 0.85rem;
   }
 
@@ -716,7 +718,7 @@ img {
 
   .hero-copy {
     top: clamp(3.5vh, 6vh, 9vh);
-    padding: 0 clamp(1.25rem, 2.2vw, 2rem);
+    padding: 0 var(--pad);
   }
 
   .hero-copy > * {
@@ -724,8 +726,8 @@ img {
   }
 
   .hero-title {
-    max-width: 16ch;
-    font-size: clamp(3rem, 5.5vw, 4.75rem);
+    max-width: 12ch;
+    font-size: clamp(2.6rem, 4.8vw, 4.1rem);
   }
 
   .hero-support {
