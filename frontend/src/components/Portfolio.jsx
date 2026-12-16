@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { getHeroCity } from "../lib/heroCity";
 import ConsoleParticles from "./ConsoleParticles";
+import VortexLoader from "./VortexLoader";
 
 const HalftoneParticles = lazy(() => import("./HalftoneParticles"));
 
@@ -220,6 +221,10 @@ export default function Portfolio() {
   const [heroReady, setHeroReady] = useState(false);
   const [mountFx, setMountFx] = useState(false);
   const [contactInView, setContactInView] = useState(false);
+  const [reducedMotion] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [fxState, setFxState] = useState(reducedMotion ? "still" : "loading");
   const sectionsRef = useRef([]);
 
   useEffect(() => {
@@ -289,25 +294,12 @@ export default function Portfolio() {
       >
         <div className="hero-stage" aria-hidden="true">
           {mountFx ? (
-            <Suspense
-              fallback={
-                <img
-                  className="halftone-poster"
-                  src={HERO_SRC}
-                  alt=""
-                  decoding="async"
-                />
-              }
-            >
-              <HalftoneParticles src={HERO_SRC} />
+            <Suspense fallback={null}>
+              <HalftoneParticles src={HERO_SRC} onSettled={setFxState} />
             </Suspense>
-          ) : (
-            <img
-              className="halftone-poster"
-              src={HERO_SRC}
-              alt=""
-              decoding="async"
-            />
+          ) : null}
+          {reducedMotion ? null : (
+            <VortexLoader done={fxState !== "loading"} />
           )}
         </div>
 

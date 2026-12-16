@@ -107,6 +107,7 @@ function thin(sampled, maxPoints) {
 export default function HalftoneParticles({
   src = `${process.env.PUBLIC_URL || ""}/hero/cdmx.webp`,
   className = "",
+  onSettled,
 }) {
   const hostRef = useRef(null);
   const [mode, setMode] = useState("loading");
@@ -146,6 +147,7 @@ export default function HalftoneParticles({
       if (disposed) return;
       cleanupGl();
       setMode("still");
+      onSettled?.("still");
     };
 
     (async () => {
@@ -233,14 +235,43 @@ export default function HalftoneParticles({
 
       geometry = new THREE.BufferGeometry();
       const target = new Float32Array(sampled.positions);
-      // Minimal scatter so gold/cyan silhouette locks fast
-      const scatter = tier === "mobile" ? 0.35 : 0.7;
-      currPos = new Float32Array(
-        target.map((v, i) =>
-          i % 3 === 2 ? v : v + (Math.random() - 0.5) * scatter,
-        ),
-      );
+      currPos = new Float32Array(target);
       basePos = target;
+
+      // Intro: particles start wound into a vortex around the art centre and
+      // unwind into their final position (polar interpolation, centre first).
+      const VORTEX_CX = 0.28;
+      const VORTEX_CY = 0.55;
+      const INTRO_MS = 2400;
+      const introRho = new Float32Array(sampled.count);
+      const introTheta = new Float32Array(sampled.count);
+      const introDelay = new Float32Array(sampled.count);
+      let maxRho = 0.0001;
+      for (let i = 0; i < sampled.count; i += 1) {
+        const dx = target[i * 3] - VORTEX_CX;
+        const dy = target[i * 3 + 1] - VORTEX_CY;
+        introRho[i] = Math.hypot(dx, dy);
+        introTheta[i] = Math.atan2(dy, dx);
+        if (introRho[i] > maxRho) maxRho = introRho[i];
+      }
+      for (let i = 0; i < sampled.count; i += 1) {
+        introDelay[i] = (introRho[i] / maxRho) * 0.22 + Math.random() * 0.06;
+      }
+      let introStart = 0;
+      const writeIntro = (elapsed) => {
+        for (let i = 0; i < sampled.count; i += 1) {
+          const raw = (elapsed / INTRO_MS - introDelay[i]) / (1 - 0.28);
+          const p = raw < 0 ? 0 : raw > 1 ? 1 : raw;
+          const e = 1 - (1 - p) ** 3;
+          const k = 1 - e;
+          const rho = introRho[i] * (1 + k * 1.3) + k * 0.4;
+          const theta = introTheta[i] + k * Math.PI * 5.5;
+          currPos[i * 3] = VORTEX_CX + Math.cos(theta) * rho;
+          currPos[i * 3 + 1] = VORTEX_CY + Math.sin(theta) * rho;
+          currPos[i * 3 + 2] = basePos[i * 3 + 2];
+        }
+      };
+      writeIntro(0);
 
       // Per-particle phase only — silhouette stays locked (no XY scatter)
       const pointCount = sampled.count;
@@ -265,7 +296,7 @@ export default function HalftoneParticles({
         vertexColors: true,
         sizeAttenuation: false,
         transparent: true,
-        opacity: 1,
+        opacity: 0,
         depthWrite: false,
       });
 
@@ -342,6 +373,7 @@ export default function HalftoneParticles({
       };
 
       let t0 = performance.now();
+      let settled = false;
       const frame = (now) => {
         raf = 0;
         if (disposed || !onScreen || document.hidden) return;
@@ -349,6 +381,22 @@ export default function HalftoneParticles({
         const dt = Math.min(32, now - t0) / 16.67;
         t0 = now;
         const time = now * 0.001;
+
+        if (!introStart) introStart = now;
+        const introElapsed = now - introStart;
+        if (introElapsed < INTRO_MS) {
+          material.opacity = Math.min(1, introElapsed / 350);
+          writeIntro(introElapsed);
+          geometry.attributes.position.needsUpdate = true;
+          renderer.render(scene, camera);
+          if (!settled) {
+            settled = true;
+            onSettled?.("webgl");
+          }
+          loop();
+          return;
+        }
+        material.opacity = 1;
         const radius = tier === "desktop" ? 1.25 : 1.45;
         const radius2 = radius * radius;
         // Faster settle so silhouette locks quickly
@@ -410,11 +458,12 @@ export default function HalftoneParticles({
       disposed = true;
       cleanupGl();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
   return (
     <div className={`halftone-host ${className}`.trim()} ref={hostRef}>
-      {mode !== "webgl" && (
+      {mode === "still" && (
         <img
           className="halftone-poster"
           src={src}
