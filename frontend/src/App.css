@@ -249,21 +249,28 @@ img {
 .btn-primary {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  background: var(--accent);
-  color: var(--cta-ink);
+  gap: 0.45rem;
+  background: transparent;
+  color: var(--accent);
   text-decoration: none;
-  font-weight: 700;
-  font-size: 0.95rem;
-  padding: 0.95rem 1.15rem;
-  border: 1px solid var(--accent-deep);
+  font-weight: 600;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  padding: 0.65rem 1.15rem;
+  border: 1px solid var(--accent);
   transition:
     transform 0.15s var(--ease),
-    background 0.15s var(--ease);
+    background 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.btn-primary svg {
+  width: 15px;
+  height: 15px;
 }
 
 .btn-primary:hover {
-  background: var(--accent-deep);
+  background: var(--accent);
   color: var(--cta-ink);
 }
 
@@ -494,8 +501,8 @@ img {
 }
 
 .contact-action .btn-primary {
-  font-size: 1.02rem;
-  padding: 1.05rem 1.35rem;
+  font-size: 0.9rem;
+  padding: 0.7rem 1.25rem;
 }
 
 .btn-cta-invite {
@@ -672,8 +679,8 @@ img {
   }
 
   .contact-action .btn-primary {
-    font-size: 1.05rem;
-    padding: 1.1rem 1.4rem;
+    font-size: 0.9rem;
+    padding: 0.7rem 1.25rem;
   }
 
   .footer-doors {

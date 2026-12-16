@@ -116,9 +116,8 @@ export default function Portfolio() {
             Hecho para funcionar.
           </h1>
           <p className="hero-support">
-            Diseño y construyo productos digitales que resuelven problemas
-            reales: experiencias móviles que la gente disfruta, juegos que
-            invitan a entrar y sistemas que le devuelven tiempo a tu negocio.
+            Diseño y construyo apps, videojuegos y sistemas que resuelven
+            problemas reales.
           </p>
           <div className="cta-group">
             <a
@@ -128,7 +127,7 @@ export default function Portfolio() {
               rel="noopener noreferrer"
             >
               <WhatsAppIcon />
-              Mándame un WhatsApp
+              Escríbeme
             </a>
           </div>
         </div>
@@ -280,7 +279,7 @@ export default function Portfolio() {
               rel="noopener noreferrer"
             >
               <WhatsAppIcon />
-              Mándame un WhatsApp
+              Escríbeme
             </a>
             <p className="cta-reassure">
               Respondo el mismo día · CDMX · sin formulario
@@ -305,7 +304,7 @@ export default function Portfolio() {
         href={WA_URL}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Mándame un WhatsApp"
+        aria-label="Escríbeme por WhatsApp"
       >
         <WhatsAppIcon />
         <span>WhatsApp</span>
