@@ -333,10 +333,11 @@ img {
 
 .section-title {
   margin: 0 0 1rem;
-  font-weight: 700;
-  font-size: clamp(1.45rem, 4.8vw, 2.15rem);
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.55rem, 5.2vw, 2.3rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
   max-width: 18ch;
 }
 
@@ -368,14 +369,23 @@ img {
 
 .console-tile {
   position: relative;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-2);
   background: rgba(242, 239, 233, 0.015);
-  opacity: 0.62;
+  opacity: 0.88;
   transition:
     border-color 0.35s var(--ease),
     background 0.35s var(--ease),
     opacity 0.35s var(--ease),
     flex-grow 0.5s var(--ease);
+}
+
+.console-tile:not(.is-active):hover {
+  border-color: rgba(232, 165, 75, 0.5);
+}
+
+.console-tile:not(.is-active):hover .console-glyph,
+.console-tile:not(.is-active):hover .console-num {
+  color: var(--accent);
 }
 
 .console-tile.is-active {
@@ -386,6 +396,33 @@ img {
     rgba(232, 165, 75, 0.07),
     rgba(232, 165, 75, 0.01)
   );
+}
+
+.console-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to top left,
+    #000 0%,
+    rgba(0, 0, 0, 0.55) 55%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+  mask-image: linear-gradient(
+    to top left,
+    #000 0%,
+    rgba(0, 0, 0, 0.55) 55%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+}
+
+.console-head,
+.console-more {
+  position: relative;
+  z-index: 1;
 }
 
 .console-head {
@@ -415,7 +452,7 @@ img {
 
 .console-glyph {
   display: inline-flex;
-  color: var(--muted);
+  color: var(--ink-2);
   transition: color 0.35s var(--ease);
 }
 
@@ -427,7 +464,8 @@ img {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.14em;
-  color: var(--muted);
+  color: var(--ink-2);
+  transition: color 0.35s var(--ease);
 }
 
 .console-tile.is-active .console-num {

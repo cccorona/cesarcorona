@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
+import ConsoleParticles from "./ConsoleParticles";
+
 const HalftoneParticles = lazy(() => import("./HalftoneParticles"));
 
 const WA_NUMBER = "525512252841";
@@ -166,6 +168,7 @@ function ConsoleMenu() {
             }`}
             onMouseEnter={() => activateSoon(index)}
           >
+            {isActive ? <ConsoleParticles /> : null}
             <button
               type="button"
               ref={(el) => {
