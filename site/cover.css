@@ -2,17 +2,17 @@
   font-family: "JetBrains Mono";
   src: url("fonts/JetBrainsMono-Regular.ttf") format("truetype");
   font-weight: 400;
-  font-display: block;
+  font-display: swap;
 }
 
 :root {
   color-scheme: dark;
   background: #0a0a0a;
-  --size: clamp(15px, 1.15vw, 18px);
-  --lh: calc(var(--size) * 1.65);
-  --name: #efefef;
-  --link: #d2d2d2;
-  --body: #7c7c7c;
+  --size: clamp(18px, 1.7vw, 22px);
+  --lh: calc(var(--size) * 1.7);
+  --name: #f3f3f3;
+  --link: #e4e4e4;
+  --body: #b0b0b0;
   --hot: #f4f4f4;
   --crimson: #dc1f3a;
 }
@@ -28,8 +28,6 @@ html, body {
 body {
   min-height: 100svh;
 }
-
-.intro main { opacity: 0; }
 
 main {
   min-height: 100svh;
@@ -129,12 +127,10 @@ a:focus-visible {
 }
 
 @media (max-width: 560px) {
-  :root { --size: 14px; }
+  :root { --size: 16px; }
   main { padding-left: 22px; padding-right: 22px; }
-  .col { min-width: 12.2ch; }
-  .note { white-space: nowrap; }
+  a { flex-wrap: wrap; }
+  .col { min-width: 0; }
+  .note { flex-basis: 100%; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .intro main { opacity: 1; }
-}

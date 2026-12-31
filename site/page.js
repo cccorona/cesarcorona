@@ -82,8 +82,3 @@ main.addEventListener("focusout", () => {
   kick();
 });
 
-requestAnimationFrame(() => {
-  document.documentElement.classList.remove("intro");
-  main.style.transition = still.matches ? "none" : "opacity 500ms ease";
-  main.style.opacity = "1";
-});
