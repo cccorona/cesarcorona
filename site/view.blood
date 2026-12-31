@@ -1,0 +1,360 @@
+/// Personal page for Cesar Corona. Canvas UI: bar, hero, work rows, process, contact.
+namespace preview
+
+const WA_URL: str = "https://wa.me/525512252841?text=Hola%20C%C3%A9sar%20%E2%80%94%20vi%20tu%20p%C3%A1gina.%20Me%20frena%20%5Bdescribe%20el%20reto%5D.%20%C2%BFTienes%20espacio%20esta%20semana%20para%20una%20llamada%20corta%3F"
+const LINKEDIN_URL: str = "https://www.linkedin.com/in/cesar-cabrera-corona-b1269775/"
+const X_URL: str = "https://x.com/ceccorona"
+const ITCH_URL: str = "https://ccoronacesar.itch.io/"
+
+@derive(Copy)
+enum Msg {
+    JumpHome
+    JumpWork
+    JumpContact
+    PickMovil
+    PickJuegos
+    PickSistemas
+    PickOtro
+    OpenWhatsApp
+    OpenLinkedIn
+    OpenX
+    OpenItch
+}
+
+@derive(Copy)
+struct Model {
+    open: u64 = 0
+    jump: u64 = 0
+    pending: u64 = 0
+}
+
+fn bg() -> ui.Color { ui.Color.from_rgb(0x0b0a0bu32, 1.0) }
+fn ink() -> ui.Color { ui.Color.from_rgb(0xf4f1f2u32, 1.0) }
+fn mute() -> ui.Color { ui.Color.from_rgb(0xa39a9cu32, 1.0) }
+fn line() -> ui.Color { ui.Color.from_rgb(0x2a2426u32, 1.0) }
+fn crimson() -> ui.Color { ui.Color.from_rgb(0x8e1b2cu32, 1.0) }
+fn glow() -> ui.Color { ui.Color.from_rgb(0x3a1018u32, 1.0) }
+fn paper() -> ui.Color { ui.Color.from_rgb(0xffffffu32, 1.0) }
+fn code_bg() -> ui.Color { ui.Color.from_rgb(0x141214u32, 1.0) }
+
+fn ink_style(mut v: ui.View<Msg>, size: f32, face: u8, color: ui.Color) -> ui.StyleId {
+    v.style(ui.Style {
+        font: ui.Font.sized(size, face)
+        color: .Some(color)
+    })
+}
+
+fn wrap_style(mut v: ui.View<Msg>, size: f32, face: u8, color: ui.Color) -> ui.StyleId {
+    v.style(ui.Style {
+        font: ui.Font { line_height: size + 8.0, ..ui.Font.sized(size, face) }
+        color: .Some(color)
+    })
+}
+
+fn line_key(n: u64) -> str {
+    let s = "l"
+    std.text.push_u64(mut s, n)
+    s
+}
+
+/// Canvas 2D paints one run as a single line, so emit one node per fitted line.
+fn emit_line(mut v: ui.View<Msg>, n: u64, text: str, st: ui.StyleId) -> u64 {
+    v.text_box(line_key(n), text, .Fill, .Hug, st)
+    n + 1
+}
+
+fn emit_wrapped(mut v: ui.View<Msg>, n: u64, para: str, limit: f32, font: ui.Font, st: ui.StyleId) -> u64 {
+    if para.is_empty() { return emit_line(mut v, n, "", st) }
+    let words = para.split(" ")
+    let cur = ""
+    let ix = n
+    for word in words {
+        if word.is_empty() { continue }
+        let trial = if cur.is_empty() { word.clone() } else { "$cur $word" }
+        if !cur.is_empty() && v.measure_text(trial, font) > limit {
+            ix = emit_line(mut v, ix, cur, st)
+            cur = word.clone()
+        } else {
+            cur = trial
+        }
+    }
+    if cur.is_empty() { ix } else { emit_line(mut v, ix, cur, st) }
+}
+
+fn flow_copy(mut v: ui.View<Msg>, key: str, text: str, width: f32, size: f32, face: u8, color: ui.Color) {
+    let font = ui.Font.sized(size, face)
+    let st = wrap_style(mut v, size, face, color)
+    let limit = if width > 32.0 { width - 12.0 } else { width }
+    v.col(key, ui.Box { w: .Fill, gap: 2.0 }, |mut v| {
+        let n: u64 = 0
+        for para in text.lines() {
+            n = emit_wrapped(mut v, n, para, limit, font, st)
+        }
+    })
+}
+
+fn hairline(mut v: ui.View<Msg>, key: str) {
+    let st = v.style(ui.Style { bg: .Some(line()) })
+    v.rect(key, ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: st })
+    v.decorative()
+}
+
+fn white_button(mut v: ui.View<Msg>, key: str, label: str, move msg: Msg) {
+    let st = v.style(ui.Style {
+        font: ui.Font.aligned(16.0, ui.FACE_MEDIUM, .Center)
+        bg: .Some(paper())
+        hover_bg: .Some(ui.Color.from_rgb(0xf0ececu32, 1.0))
+        pressed_bg: .Some(ui.Color.from_rgb(0xe4dedfu32, 1.0))
+        color: .Some(ui.Color.from_rgb(0x111011u32, 1.0))
+        radius: 8.0
+        pad: ui.Insets.xy(22.0, 12.0)
+    })
+    v.button_box(key, label, .Hug, .Hug, st, move msg)
+    v.describe_click_label(label)
+}
+
+fn ghost_link(mut v: ui.View<Msg>, key: str, label: str, move msg: Msg) {
+    let st = v.style(ui.Style {
+        font: ui.Font.sized(15.0, ui.FACE_MEDIUM)
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(ui.Color.clear())
+        pressed_bg: .Some(ui.Color.clear())
+        color: .Some(ink())
+        hover_color: .Some(paper())
+        pressed_color: .Some(mute())
+        pad: ui.Insets.xy(4.0, 6.0)
+    })
+    v.button_styled(key, label, st, move msg)
+}
+
+fn code_block(mut v: ui.View<Msg>, key: str, body: str) {
+    let box_st = v.style(ui.Style {
+        bg: .Some(code_bg())
+        border_w: 1.0
+        border: .Some(line())
+        radius: 10.0
+        pad: ui.Insets.all(16.0)
+    })
+    v.col(key, ui.Box { w: .Fill, style: box_st }, |mut v| {
+        flow_copy(mut v, "code", body, 640.0, 13.0, ui.FACE_MONO, ui.Color.from_rgb(0xd8cfd1u32, 1.0))
+    })
+}
+
+fn work_copy(ix: u64) -> (str, str, str) {
+    match ix {
+        1 => ("Móvil", "Apps que la gente disfruta.", "iOS y Android. De la idea a una app lista para crecer.")
+        2 => ("Videojuegos", "Mundos que invitan a entrar.", "Juegos y experiencias interactivas. Lo que siente quien juega, y los sistemas detrás.")
+        3 => ("Sistemas", "Menos fricción, más tiempo.", "Herramientas e integraciones que ordenan la operación.")
+        _ => ("Otro reto", "Cuéntame el tuyo.", "Si no cabe en las otras filas, igual lo hablamos.")
+    }
+}
+
+fn work_msg(ix: u64) -> Msg {
+    match ix {
+        1 => Msg.PickMovil
+        2 => Msg.PickJuegos
+        3 => Msg.PickSistemas
+        _ => Msg.PickOtro
+    }
+}
+
+fn work_row(s: Model, mut v: ui.View<Msg>, ix: u64, mobile: bool, copy_w: f32) {
+    let (title, hook, detail) = work_copy(ix)
+    let open = s.open == ix
+    let num = match ix {
+        1 => "01"
+        2 => "02"
+        3 => "03"
+        _ => "04"
+    }
+    let row_st = v.style(ui.Style {
+        pad: ui.Insets.xy(0.0, 16.0)
+        hover_bg: .Some(ui.Color.from_rgb(0x161314u32, 1.0))
+        pressed_bg: .Some(ui.Color.from_rgb(0x1c1718u32, 1.0))
+    })
+    let title_pt = if mobile { 22.0 } else { 26.0 }
+    v.col_ix(ix, ui.Box { w: .Fill, gap: 10.0 }, |mut v| {
+        hairline(mut v, "rule")
+        v.col("hit", ui.Box { w: .Fill, gap: 6.0, style: row_st }, |mut v| {
+            v.on_click(work_msg(ix))
+            v.describe_click_label(title)
+            v.row("head", ui.Box { w: .Fill, align: .Center, gap: 14.0 }, |mut v| {
+                v.text("num", num, ink_style(mut v, 13.0, ui.FACE_MONO, crimson()))
+                v.text_box("title", title, .Fill, .Hug, ink_style(mut v, title_pt, ui.FACE_SEMIBOLD, ink()))
+                v.text("mark", if open { "–" } else { "+" }, ink_style(mut v, 20.0, ui.FACE_LIGHT, mute()))
+            })
+            flow_copy(mut v, "hook", hook, copy_w, 16.0, ui.FACE_REGULAR, mute())
+        })
+        if open {
+            let detail_st = v.style(ui.Style {
+                fade_enter: true
+                pad: ui.Insets { left: 0.0, top: 4.0, right: 0.0, bottom: 8.0 }
+            })
+            v.col("detail", ui.Box { w: .Fill, gap: 14.0, style: detail_st }, |mut v| {
+                flow_copy(mut v, "body", detail, copy_w, 16.0, ui.FACE_REGULAR, ink())
+                white_button(mut v, "wa", "Escríbeme", Msg.OpenWhatsApp)
+            })
+        }
+    })
+}
+
+fn process_row(mut v: ui.View<Msg>, key: str, num: str, title: str, body: str, copy_w: f32) {
+    v.col(key, ui.Box { w: .Fill, gap: 8.0 }, |mut v| {
+        hairline(mut v, "rule")
+        v.row("line", ui.Box { w: .Fill, gap: 14.0, pad: ui.Insets.xy(0.0, 14.0) }, |mut v| {
+            v.text("num", num, ink_style(mut v, 13.0, ui.FACE_MONO, crimson()))
+            v.col("copy", ui.Box { w: .Fill, gap: 6.0 }, |mut v| {
+                v.text_box("title", title, .Fill, .Hug, ink_style(mut v, 20.0, ui.FACE_SEMIBOLD, ink()))
+                flow_copy(mut v, "body", body, copy_w, 16.0, ui.FACE_REGULAR, mute())
+            })
+        })
+    })
+}
+
+/// Draws the page from `s`.
+pub fn draw(s: Model, mut v: ui.View<Msg>) {
+    let vw = v.width()
+    let vh = v.height()
+    let mobile = vw < 720.0
+    let pad_x = if mobile { 20.0 } else { 28.0 }
+    let title_pt = if mobile { 36.0 } else { 52.0 }
+    let col_w = if vw < 750.0 { vw } else { 750.0 }
+    let copy_w = if col_w > pad_x * 2.0 { col_w - pad_x * 2.0 } else { col_w }
+    let proc_w = if copy_w > 36.0 { copy_w - 36.0 } else { copy_w }
+    let root = v.style(ui.Style { bg: .Some(bg()) })
+    let glow_st = v.style(ui.Style {
+        gradient: .Some(ui.Gradient {
+            from: glow()
+            to: bg()
+            vertical: true
+        })
+    })
+    v.stack("stage", ui.Box { w: .Fill, h: .Fill, style: root }, |mut v| {
+        v.rect("glow", ui.Box { w: .Fill, h: .Fixed { pt: if mobile { 280.0 } else { 360.0 } }, style: glow_st })
+        v.decorative()
+        v.scroll("page", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+            v.row("center", ui.Box { w: .Fill, justify: .Center }, |mut v| {
+                v.col("column", ui.Box {
+                    w: .Fill
+                    max_w: 750.0
+                    gap: if mobile { 36.0 } else { 48.0 }
+                    pad: ui.Insets { left: pad_x, top: 28.0, right: pad_x, bottom: 48.0 }
+                }, |mut v| {
+                    v.row("bar", ui.Box { w: .Fill, align: .Center, gap: 16.0 }, |mut v| {
+                        ghost_link(mut v, "brand", "Cesar Corona", Msg.JumpHome)
+                        v.space()
+                        ghost_link(mut v, "trabajo", "Trabajo", Msg.JumpWork)
+                        ghost_link(mut v, "contacto", "Contacto", Msg.JumpContact)
+                    })
+
+                    if s.jump != 1 && s.jump != 2 {
+                        v.col("hero", ui.Box { w: .Fill, gap: 16.0 }, |mut v| {
+                            flow_copy(mut v, "title", "Lo que imaginas.\nHecho para funcionar.", copy_w, title_pt, ui.FACE_SEMIBOLD, ink())
+                            v.describe_heading()
+                            flow_copy(mut v, "support", "Diseño y construyo apps, videojuegos y sistemas.", copy_w, if mobile { 18.0 } else { 20.0 }, ui.FACE_REGULAR, mute())
+                            white_button(mut v, "hero-wa", "Escríbeme", Msg.OpenWhatsApp)
+                            v.text("note", "Respondo el mismo día · CDMX", ink_style(mut v, 14.0, ui.FACE_REGULAR, mute()))
+                        })
+                    }
+
+                    if s.jump != 2 {
+                        v.col("trabajo-sec", ui.Box { w: .Fill, gap: 8.0 }, |mut v| {
+                            v.text("kicker", "Trabajo", ink_style(mut v, 13.0, ui.FACE_MEDIUM, crimson()))
+                            flow_copy(mut v, "h", "Qué puedo construir contigo", copy_w, if mobile { 26.0 } else { 32.0 }, ui.FACE_SEMIBOLD, ink())
+                            v.describe_heading()
+                            work_row(s, mut v, 1, mobile, copy_w)
+                            work_row(s, mut v, 2, mobile, copy_w)
+                            work_row(s, mut v, 3, mobile, copy_w)
+                            work_row(s, mut v, 4, mobile, copy_w)
+                            hairline(mut v, "work-end")
+                        })
+
+                        v.col("proceso", ui.Box { w: .Fill, gap: 8.0 }, |mut v| {
+                            v.text("kicker", "Cómo trabajo", ink_style(mut v, 13.0, ui.FACE_MEDIUM, crimson()))
+                            v.describe_heading()
+                            flow_copy(mut v, "lead", "Me importa la solución que queda. No la herramienta de moda.", copy_w, 18.0, ui.FACE_REGULAR, mute())
+                            process_row(mut v, "p1", "01", "Entender", "El problema que sí vale la pena resolver.", proc_w)
+                            process_row(mut v, "p2", "02", "Diseñar", "Una experiencia que la gente quiera usar.", proc_w)
+                            process_row(mut v, "p3", "03", "Construir", "Sistemas que puedan crecer con el negocio.", proc_w)
+                            hairline(mut v, "proc-end")
+                            code_block(mut v, "pasos", "entender\ndiseñar\nconstruir")
+                        })
+                    }
+
+                    v.col("contacto-sec", ui.Box { w: .Fill, gap: 16.0 }, |mut v| {
+                        v.text("kicker", "Contacto", ink_style(mut v, 13.0, ui.FACE_MEDIUM, crimson()))
+                        flow_copy(mut v, "q", "¿Qué te gustaría hacer posible?", copy_w, if mobile { 28.0 } else { 36.0 }, ui.FACE_SEMIBOLD, ink())
+                        v.describe_heading()
+                        flow_copy(mut v, "lead", "Cuéntame qué le quita tiempo a tu trabajo. Empezamos por ahí.", copy_w, 18.0, ui.FACE_REGULAR, mute())
+                        white_button(mut v, "contact-wa", "Escríbeme", Msg.OpenWhatsApp)
+                        v.row("nets", ui.Box { w: .Fill, gap: 18.0, align: .Center }, |mut v| {
+                            ghost_link(mut v, "linkedin", "LinkedIn", Msg.OpenLinkedIn)
+                            ghost_link(mut v, "x", "X", Msg.OpenX)
+                            ghost_link(mut v, "itch", "itch.io", Msg.OpenItch)
+                        })
+                    })
+
+                    v.row("pie", ui.Box { w: .Fill, align: .Center }, |mut v| {
+                        v.text("who", "Cesar Corona", ink_style(mut v, 14.0, ui.FACE_MEDIUM, mute()))
+                        v.space()
+                        v.text_box("where", "CDMX", .Fixed { pt: 64.0 }, .Hug, ink_style(mut v, 14.0, ui.FACE_REGULAR, mute()))
+                    })
+                    v.spacer("tail", .Fill, .Fixed { pt: if vh > 40.0 { 24.0 } else { 12.0 } })
+                })
+            })
+        })
+    })
+}
+
+fn pick(mut s: Model, ix: u64) {
+    s.open = if s.open == ix { 0 } else { ix }
+}
+
+/// Applies `msg` to `s` and returns the command sink.
+pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        Msg.JumpHome => s.jump = 0
+        Msg.JumpWork => s.jump = 1
+        Msg.JumpContact => s.jump = 2
+        Msg.PickMovil => pick(mut s, 1)
+        Msg.PickJuegos => pick(mut s, 2)
+        Msg.PickSistemas => pick(mut s, 3)
+        Msg.PickOtro => pick(mut s, 4)
+        Msg.OpenWhatsApp => s.pending = 1
+        Msg.OpenLinkedIn => s.pending = 2
+        Msg.OpenX => s.pending = 3
+        Msg.OpenItch => s.pending = 4
+    }
+    cmds
+}
+
+fn url_for(kind: u64) -> str {
+    match kind {
+        1 => WA_URL
+        2 => LINKEDIN_URL
+        3 => X_URL
+        4 => ITCH_URL
+        _ => ""
+    }
+}
+
+fn write_url(url: str, mut out: [u8]) -> u32 {
+    let n = url.len()
+    if n == 0 || n > out.len() { return 0u32 }
+    loop (i: u64 = 0) {
+        if i >= n { break () }
+        out[i] = url.byte(i)
+        continue(i + 1)
+    }
+    n.to_u32()
+}
+
+/// Returns the pending click URL and clears it. Empty when nothing is waiting.
+@export("pending_url")
+pub fn pending_url(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<State>(handle) else { return 0u32 }
+    defer { std.hot.box_put<State>(handle, move s) }
+    let url = url_for(s.model.pending)
+    s.model.pending = 0
+    write_url(url, mut out)
+}

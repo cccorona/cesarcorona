@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B0A0B">
+  <meta name="description" content="Cesar Corona — diseño y construyo apps, videojuegos y sistemas. CDMX.">
+  <meta name="author" content="Cesar Corona">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://cccorona.github.io/cesarcorona/">
+  <meta property="og:title" content="Cesar Corona | Lo que imaginas. Hecho para funcionar.">
+  <meta property="og:description" content="Diseño y construyo apps, videojuegos y sistemas. Respondo el mismo día · CDMX.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:creator" content="@ceccorona">
+  <meta name="twitter:title" content="Cesar Corona | Lo que imaginas. Hecho para funcionar.">
+  <meta name="twitter:description" content="Diseño y construyo apps, videojuegos y sistemas. Respondo el mismo día · CDMX.">
+  <title>Cesar Corona | Lo que imaginas. Hecho para funcionar.</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #0B0A0B; color: #f4f1f2; }
+    body { font: 16px/1.5 system-ui, sans-serif; }
+    #surface {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100svh;
+      overflow: hidden;
+      background: transparent;
+      touch-action: none;
+    }
+    #surface > :is(canvas, #access, #access-overlay),
+    :is(#access, #access-overlay) button {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #fallback {
+      max-width: 750px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    #fallback h1 { font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.1; margin: 0 0 12px; }
+    #fallback h2 { font-size: 1.5rem; margin: 36px 0 12px; }
+    #fallback p, #fallback li { color: #a39a9c; }
+    #fallback a { color: #f4f1f2; }
+    #fallback .btn {
+      display: inline-block;
+      margin: 12px 0;
+      padding: 12px 22px;
+      border-radius: 8px;
+      background: #fff;
+      color: #111011;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    #fallback .row { border-top: 1px solid #2a2426; padding: 14px 0; }
+    #fallback pre {
+      background: #141214;
+      border: 1px solid #2a2426;
+      border-radius: 10px;
+      padding: 16px;
+      overflow: auto;
+      color: #d8cfd1;
+    }
+    #status, #error, #counter, #stats { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    body.wasm-ready #fallback { display: none; }
+    body.wasm-failed #surface { display: none; }
+    body.wasm-failed #fallback { display: block; }
+    body.wasm-failed #error {
+      position: static;
+      width: auto;
+      height: auto;
+      clip: auto;
+      color: #ffb6b5;
+      margin: 0 0 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="fallback">
+    <p id="error" role="alert" hidden></p>
+    <p id="status" role="status"></p>
+    <p><a href="#trabajo">Cesar Corona</a> · <a href="#trabajo">Trabajo</a> · <a href="#contacto">Contacto</a></p>
+    <h1>Lo que imaginas. Hecho para funcionar.</h1>
+    <p>Diseño y construyo apps, videojuegos y sistemas.</p>
+    <p><a class="btn" href="https://wa.me/525512252841?text=Hola%20C%C3%A9sar%20%E2%80%94%20vi%20tu%20p%C3%A1gina.%20Me%20frena%20%5Bdescribe%20el%20reto%5D.%20%C2%BFTienes%20espacio%20esta%20semana%20para%20una%20llamada%20corta%3F" target="_blank" rel="noopener noreferrer">Escríbeme</a></p>
+    <p>Respondo el mismo día · CDMX</p>
+
+    <h2 id="trabajo">Qué puedo construir contigo</h2>
+    <div class="row">
+      <strong>Móvil</strong>
+      <p>Apps que la gente disfruta. iOS y Android. De la idea a una app lista para crecer.</p>
+      <p><a class="btn" href="https://wa.me/525512252841?text=Hola%20C%C3%A9sar%20%E2%80%94%20vi%20tu%20p%C3%A1gina.%20Me%20frena%20%5Bdescribe%20el%20reto%5D.%20%C2%BFTienes%20espacio%20esta%20semana%20para%20una%20llamada%20corta%3F" target="_blank" rel="noopener noreferrer">Escríbeme</a></p>
+    </div>
+    <div class="row">
+      <strong>Videojuegos</strong>
+      <p>Mundos que invitan a entrar. Juegos y experiencias interactivas. Lo que siente quien juega, y los sistemas detrás.</p>
+      <p><a class="btn" href="https://wa.me/525512252841?text=Hola%20C%C3%A9sar%20%E2%80%94%20vi%20tu%20p%C3%A1gina.%20Me%20frena%20%5Bdescribe%20el%20reto%5D.%20%C2%BFTienes%20espacio%20esta%20semana%20para%20una%20llamada%20corta%3F" target="_blank" rel="noopener noreferrer">Escríbeme</a></p>
+    </div>
+    <div class="row">
+      <strong>Sistemas</strong>
+      <p>Menos fricción, más tiempo. Herramientas e integraciones que ordenan la operación.</p>
+      <p><a class="btn" href="https://wa.me/525512252841?text=Hola%20C%C3%A9sar%20%E2%80%94%20vi%20tu%20p%C3%A1gina.%20Me%20frena%20%5Bdescribe%20el%20reto%5D.%20%C2%BFTienes%20espacio%20esta%20semana%20para%20una%20llamada%20corta%3F" target="_blank" rel="noopener noreferrer">Escríbeme</a></p>
+    </div>
+    <div class="row">
+      <strong>Otro reto</strong>
+      <p>Cuéntame el tuyo. Si no cabe en las otras filas, igual lo hablamos.</p>
+      <p><a class="btn" href="https://wa.me/525512252841?text=Hola%20C%C3%A9sar%20%E2%80%94%20vi%20tu%20p%C3%A1gina.%20Me%20frena%20%5Bdescribe%20el%20reto%5D.%20%C2%BFTienes%20espacio%20esta%20semana%20para%20una%20llamada%20corta%3F" target="_blank" rel="noopener noreferrer">Escríbeme</a></p>
+    </div>
+
+    <h2>Cómo trabajo</h2>
+    <p>Me importa la solución que queda. No la herramienta de moda.</p>
+    <div class="row"><strong>Entender</strong><p>El problema que sí vale la pena resolver.</p></div>
+    <div class="row"><strong>Diseñar</strong><p>Una experiencia que la gente quiera usar.</p></div>
+    <div class="row"><strong>Construir</strong><p>Sistemas que puedan crecer con el negocio.</p></div>
+    <pre>entender
+diseñar
+construir</pre>
+
+    <h2 id="contacto">¿Qué te gustaría hacer posible?</h2>
+    <p>Cuéntame qué le quita tiempo a tu trabajo. Empezamos por ahí.</p>
+    <p><a class="btn" href="https://wa.me/525512252841?text=Hola%20C%C3%A9sar%20%E2%80%94%20vi%20tu%20p%C3%A1gina.%20Me%20frena%20%5Bdescribe%20el%20reto%5D.%20%C2%BFTienes%20espacio%20esta%20semana%20para%20una%20llamada%20corta%3F" target="_blank" rel="noopener noreferrer">Escríbeme</a></p>
+    <p>
+      <a href="https://www.linkedin.com/in/cesar-cabrera-corona-b1269775/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      ·
+      <a href="https://x.com/ceccorona" target="_blank" rel="noopener noreferrer">X</a>
+      ·
+      <a href="https://ccoronacesar.itch.io/" target="_blank" rel="noopener noreferrer">itch.io</a>
+    </p>
+    <p>Cesar Corona · CDMX</p>
+  </div>
+
+  <div id="surface" data-height="auto" role="group" aria-label="Cesar Corona">
+    <canvas id="back" aria-hidden="true"></canvas>
+    <canvas id="labels" aria-hidden="true"></canvas>
+    <div id="access"></div>
+  </div>
+  <span id="counter" hidden></span>
+  <span id="stats" hidden></span>
+  <script type="module" src="host.js"></script>
+</body>
+</html>
