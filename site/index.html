@@ -1,24 +1,48 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cesar Corona</title>
-  <link rel="icon" href="data:,">
+  <meta name="description" content="I work with systems and videogames.">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="crow.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/JetBrainsMono-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="cover.css">
 </head>
 <body>
-  <canvas id="scene" aria-label="Avenida hacia el Ángel, con jacarandas"></canvas>
   <main>
     <h1>Cesar Corona</h1>
-    <nav aria-label="enlaces">
-      <a href="https://www.linkedin.com/in/cesar-cabrera-corona-b1269775/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-      <a href="https://x.com/ceccorona" target="_blank" rel="noopener noreferrer">X</a>
-      <a href="https://ccoronacesar.itch.io/" target="_blank" rel="noopener noreferrer">itch.io</a>
-      <a href="https://github.com/cccorona" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a href="https://www.lexx.games/" target="_blank" rel="noopener noreferrer">Lexx Games</a>
-    </nav>
+    <p class="lede">I work with systems and videogames.</p>
+    <ul>
+      <li>
+        <a class="hot" href="https://www.lexx.games/" target="_blank" rel="noopener noreferrer">
+          <span class="col"><i class="slot" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="2.2" y="3.2" width="11.6" height="9.6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.2 6.1v3.8L9.8 8z" fill="currentColor"/></svg></i><span class="name">Lexx Games</span></span>
+          <span class="note">minigames</span>
+        </a>
+      </li>
+      <li>
+        <a href="https://ccoronacesar.itch.io/" target="_blank" rel="noopener noreferrer">
+          <span class="col"><i class="slot" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 5.2 8 2.6l5 2.6v5.6L8 13.4 3 10.8z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 2.6v10.8M3 5.2l5 2.6 5-2.6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></i><span class="name">itch.io</span></span>
+          <span class="note">browser games</span>
+        </a>
+      </li>
+      <li>
+        <a href="https://github.com/cccorona" target="_blank" rel="noopener noreferrer">
+          <span class="col"><i class="slot" aria-hidden="true"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M8 1.4a6.6 6.6 0 0 0-2.1 12.86c.33.06.45-.14.45-.32v-1.12c-1.83.4-2.22-.88-2.22-.88-.3-.76-.73-.96-.73-.96-.6-.41.04-.4.04-.4.66.05 1.01.68 1.01.68.59 1 1.54.71 1.92.54.06-.43.23-.71.42-.88-1.46-.16-3-.73-3-3.25 0-.72.26-1.3.68-1.76-.07-.17-.3-.84.06-1.75 0 0 .55-.18 1.8.67a6.2 6.2 0 0 1 3.28 0c1.25-.85 1.8-.67 1.8-.67.36.91.13 1.58.07 1.75.42.46.67 1.04.67 1.76 0 2.53-1.54 3.08-3.01 3.24.24.2.45.6.45 1.22v1.8c0 .18.12.39.46.32A6.6 6.6 0 0 0 8 1.4z"/></svg></i><span class="name">GitHub</span></span>
+          <span class="note">code</span>
+        </a>
+      </li>
+      <li>
+        <a href="https://x.com/ceccorona" target="_blank" rel="noopener noreferrer">
+          <span class="col"><i class="slot" aria-hidden="true"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M12.3 2.2h1.9L9.9 7.1 15 13.8h-3.9L8.1 9.6l-3.6 4.2H2.6l4.6-5.3L1.3 2.2h4l2.7 3.7zm-.67 10.4h1.05L4.7 3.3H3.57z"/></svg></i><span class="name">X</span></span>
+          <span class="note">@ceccorona</span>
+        </a>
+      </li>
+    </ul>
   </main>
-  <script type="module" src="scene.js"></script>
+  <script src="page.js"></script>
 </body>
 </html>
