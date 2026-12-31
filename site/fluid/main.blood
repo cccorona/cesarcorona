@@ -1,0 +1,131 @@
+/// Wasm host for the Blood demo fluid. The browser steps the sim and reads
+/// the surface texture plus grain marks. Drawing stays in WebGL2.
+namespace fluid
+
+struct Sim {
+ drops: Vec<finale_ink_Particle>,
+ grains: Vec<finale_ink_Grain>,
+ grid: Vec<u32>,
+ field: Vec<f32>,
+ pixels: Vec<u8>,
+ marks: std.bytes.Bytes,
+ count: u64,
+ per: u64,
+ time: f32,
+}
+
+fn sim_new(phone: bool) -> Sim {
+ let count: u64 = if phone { 1024u64 } else { 2048u64 }
+ let per: u64 = if phone { 2u64 } else { 5u64 }
+ let drops = finale_ink_drops(count)
+ let grains = finale_ink_grains(count * per)
+ let grid = finale_ink_new_grid()
+ let field = finale_ink_new_field()
+ let pixels = finale_ink_new_pixels()
+ let marks = std.bytes.Bytes.with_capacity(count * per * 32u64)
+ let s = Sim {
+  drops: drops,
+  grains: grains,
+  grid: grid,
+  field: field,
+  pixels: pixels,
+  marks: marks,
+  count: count,
+  per: per,
+  time: 0.0,
+ }
+ let grid_len = s.grid.len()
+ let field_len = s.field.len()
+ let pixels_len = s.pixels.len()
+ finale_ink_pour(mut s.drops.slice_mut(0u64, count))
+ finale_ink_seed(s.drops.view_of(), mut s.grains.slice_mut(0u64, count * per), mut s.grid.slice_mut(0u64, grid_len))
+ finale_ink_surface(s.drops.view_of(), mut s.field.slice_mut(0u64, field_len), mut s.pixels.slice_mut(0u64, pixels_len))
+ finale_ink_pack_marks(s.grains.view_of(), mut s.marks)
+ s
+}
+
+@export("fluid_open")
+pub fn fluid_open(phone: u32) -> u64 {
+ std.hot.box_new(sim_new(phone != 0u32))
+}
+
+@export("fluid_close")
+pub fn fluid_close(handle: u64) -> bool {
+ std.hot.try_box_drop<Sim>(handle)
+}
+
+@export("fluid_step")
+pub fn fluid_step(handle: u64, hx: f32, hy: f32, hdx: f32, hdy: f32, pull: f32, dt: f32) -> u32 {
+ let .Some(s) = std.hot.try_box_take<Sim>(handle) else { return 0u32 }
+ defer { std.hot.box_put(handle, move s) }
+ let drops_len = s.drops.len()
+ let grains_len = s.grains.len()
+ let grid_len = s.grid.len()
+ let field_len = s.field.len()
+ let pixels_len = s.pixels.len()
+ finale_ink_flow(mut s.drops.slice_mut(0u64, drops_len), hx, hy, hdx, hdy, pull, s.time, dt)
+ finale_ink_carry(s.drops.view_of(), mut s.grains.slice_mut(0u64, grains_len), mut s.grid.slice_mut(0u64, grid_len), dt)
+ finale_ink_surface(s.drops.view_of(), mut s.field.slice_mut(0u64, field_len), mut s.pixels.slice_mut(0u64, pixels_len))
+ finale_ink_pack_marks(s.grains.view_of(), mut s.marks)
+ s.time += dt / 60.0
+ 1u32
+}
+
+@export("fluid_splash")
+pub fn fluid_splash(handle: u64, x: f32, y: f32) -> u32 {
+ let .Some(s) = std.hot.try_box_take<Sim>(handle) else { return 0u32 }
+ defer { std.hot.box_put(handle, move s) }
+ let n = s.drops.len()
+ finale_ink_splash(mut s.drops.slice_mut(0u64, n), x, y, 18.0)
+ 1u32
+}
+
+@export("fluid_grain_count")
+pub fn fluid_grain_count(handle: u64) -> u32 {
+ let .Some(s) = std.hot.try_box_take<Sim>(handle) else { return 0u32 }
+ defer { std.hot.box_put(handle, move s) }
+ (s.count * s.per).to_u32()
+}
+
+@export("fluid_copy_pixels")
+pub fn fluid_copy_pixels(handle: u64, mut out: [u8]) -> u32 {
+ let .Some(s) = std.hot.try_box_take<Sim>(handle) else { return 0u32 }
+ defer { std.hot.box_put(handle, move s) }
+ let n = s.pixels.len()
+ if out.len() < n { return 0u32 }
+ let i: u64 = 0u64
+ while i < n {
+  out[i] = s.pixels[i]
+  i += 1u64
+ }
+ n.to_u32()
+}
+
+@export("fluid_copy_marks")
+pub fn fluid_copy_marks(handle: u64, mut out: [u8]) -> u32 {
+ let .Some(s) = std.hot.try_box_take<Sim>(handle) else { return 0u32 }
+ defer { std.hot.box_put(handle, move s) }
+ let src = s.marks.view_of()
+ let n = src.len()
+ if out.len() < n { return 0u32 }
+ let i: u64 = 0u64
+ while i < n {
+  out[i] = src[i]
+  i += 1u64
+ }
+ n.to_u32()
+}
+
+test "fluid pours and steps" {
+ let s = sim_new(true)
+ let drops_len = s.drops.len()
+ let grains_len = s.grains.len()
+ let grid_len = s.grid.len()
+ let field_len = s.field.len()
+ let pixels_len = s.pixels.len()
+ finale_ink_flow(mut s.drops.slice_mut(0u64, drops_len), 448.0, 208.0, 0.0, 0.0, 0.0, s.time, 0.5)
+ finale_ink_carry(s.drops.view_of(), mut s.grains.slice_mut(0u64, grains_len), mut s.grid.slice_mut(0u64, grid_len), 0.5)
+ finale_ink_surface(s.drops.view_of(), mut s.field.slice_mut(0u64, field_len), mut s.pixels.slice_mut(0u64, pixels_len))
+ assert s.pixels.len() == 23296u64 * 4u64
+ assert s.count == 1024u64
+}
