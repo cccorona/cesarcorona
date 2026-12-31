@@ -1,0 +1,56 @@
+/// Wasm host for the drawn avenue. The browser passes time, size and pointer.
+/// Blood paints every pixel. Nothing here reads an image.
+namespace scene
+
+@export("scene_open")
+pub fn scene_open() -> u64 {
+ std.hot.box_new(scene_new())
+}
+
+@export("scene_close")
+pub fn scene_close(handle: u64) -> bool {
+ std.hot.try_box_drop<Scene>(handle)
+}
+
+@export("scene_width")
+pub fn scene_width() -> u32 { SCENE_W.to_u32() }
+
+@export("scene_height")
+pub fn scene_height() -> u32 { SCENE_H.to_u32() }
+
+@export("scene_step")
+pub fn scene_step(handle: u64, dt: f32, px: f32, py: f32, live: u32) -> u32 {
+ let .Some(s) = std.hot.try_box_take<Scene>(handle) else { return 0u32 }
+ defer { std.hot.box_put(handle, move s) }
+ scene_advance(mut s, dt, px, py, live != 0u32)
+ 1u32
+}
+
+@export("scene_draw")
+pub fn scene_draw(handle: u64) -> u32 {
+ let .Some(s) = std.hot.try_box_take<Scene>(handle) else { return 0u32 }
+ defer { std.hot.box_put(handle, move s) }
+ scene_paint(mut s)
+ 1u32
+}
+
+@export("scene_copy")
+pub fn scene_copy(handle: u64, mut out: [u8]) -> u32 {
+ let .Some(s) = std.hot.try_box_take<Scene>(handle) else { return 0u32 }
+ defer { std.hot.box_put(handle, move s) }
+ let n = s.pixels.len()
+ if out.len() < n { return 0u32 }
+ let i: u64 = 0u64
+ while i < n {
+  out[i] = s.pixels[i]
+  i += 1u64
+ }
+ n.to_u32()
+}
+
+test "scene paints a frame" {
+ let s = scene_new()
+ scene_paint(mut s)
+ assert s.pixels.len() == SCENE_W * SCENE_H * 4u64
+ assert s.pixels[0] > 0u8
+}

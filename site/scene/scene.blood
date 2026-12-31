@@ -1,0 +1,995 @@
+/// The avenue toward the Angel, drawn. Sky is a viscous haze, canopies are
+/// joined blossom masses, petals are grains, volumes take the moon's light,
+/// and the angel and the bus are built from pieces. No image is read.
+namespace scene
+
+priv const SCENE_W: u64 = 600u64
+priv const SCENE_H: u64 = 1060u64
+priv const PETALS: u64 = 640u64
+priv const HAZE: u64 = 48u64
+
+struct Scene {
+ pixels: Vec<u8>,
+ haze: Vec<f32>,
+ haze_prev: Vec<f32>,
+ petal_x: Vec<f32>,
+ petal_y: Vec<f32>,
+ petal_vx: Vec<f32>,
+ petal_vy: Vec<f32>,
+ petal_s: Vec<f32>,
+ petal_a: Vec<f32>,
+ time: f32,
+ hand_x: f32,
+ hand_y: f32,
+ hand_live: bool,
+}
+
+fn scene_new() -> Scene {
+ let s = Scene {
+  pixels: Vec.filled<u8>(SCENE_W * SCENE_H * 4u64, 0u8),
+  haze: Vec.filled<f32>(HAZE * HAZE, 0.0),
+  haze_prev: Vec.filled<f32>(HAZE * HAZE, 0.0),
+  petal_x: Vec.filled<f32>(PETALS, 0.0),
+  petal_y: Vec.filled<f32>(PETALS, 0.0),
+  petal_vx: Vec.filled<f32>(PETALS, 0.0),
+  petal_vy: Vec.filled<f32>(PETALS, 0.0),
+  petal_s: Vec.filled<f32>(PETALS, 1.0),
+  petal_a: Vec.filled<f32>(PETALS, 0.0),
+  time: 0.0,
+  hand_x: 300.0,
+  hand_y: 520.0,
+  hand_live: false,
+ }
+ let i: u64 = 0u64
+ while i < PETALS {
+  scene_seed_petal(mut s, i, true)
+  i += 1u64
+ }
+ let y: u64 = 0u64
+ while y < HAZE {
+  let x: u64 = 0u64
+  while x < HAZE {
+   let n = scene_noise(x.to_f32() * 0.17, y.to_f32() * 0.17)
+   s.haze[y * HAZE + x] = n
+   s.haze_prev[y * HAZE + x] = n
+   x += 1u64
+  }
+  y += 1u64
+ }
+ s
+}
+
+@overflow(wrap)
+fn scene_hash(x: u32, y: u32) -> f32 {
+ let h: u32 = (x * 374761393u32) ^ (y * 668265263u32)
+ let k: u32 = (h ^ (h >> 13u32)) * 1274126177u32
+ k.to_f32() / 4294967296.0
+}
+
+fn scene_noise(x: f32, y: f32) -> f32 {
+ let x0 = std.f32.floor(x)
+ let y0 = std.f32.floor(y)
+ let fx = x - x0
+ let fy = y - y0
+ let sx = fx * fx * (3.0 - 2.0 * fx)
+ let sy = fy * fy * (3.0 - 2.0 * fy)
+ let ix = x0.to_i32().to_u32()
+ let iy = y0.to_i32().to_u32()
+ let a = scene_hash(ix, iy)
+ let b = scene_hash(ix + 1u32, iy)
+ let c = scene_hash(ix, iy + 1u32)
+ let d = scene_hash(ix + 1u32, iy + 1u32)
+ let top = a + (b - a) * sx
+ let bot = c + (d - c) * sx
+ top + (bot - top) * sy
+}
+
+fn scene_fbm(x: f32, y: f32) -> f32 {
+ scene_noise(x, y) * 0.55 + scene_noise(x * 2.1, y * 2.1) * 0.3 + scene_noise(x * 4.2, y * 4.2) * 0.15
+}
+
+fn scene_clamp(x: f32, lo: f32, hi: f32) -> f32 {
+ if x < lo { lo } else if x > hi { hi } else { x }
+}
+
+fn scene_abs(x: f32) -> f32 { if x < 0.0 { -x } else { x } }
+
+fn scene_wave(a: f32) -> f32 {
+ let t = a * 0.15915494 + 0.5
+ let p = t - std.f32.floor(t) - 0.5
+ p * (8.0 - 16.0 * scene_abs(p))
+}
+
+fn scene_seed_petal(mut s: Scene, i: u64, scatter: bool) {
+ let u = scene_hash(i.to_u32() + 3u32, 19u32)
+ let v = scene_hash(i.to_u32() + 7u32, 41u32)
+ let near = scene_hash(i.to_u32() + 11u32, 23u32)
+ s.petal_x[i] = u * SCENE_W.to_f32()
+ s.petal_y[i] = if scatter { v * SCENE_H.to_f32() } else { -12.0 - v * 60.0 }
+ s.petal_vx[i] = (u - 0.5) * 18.0
+ s.petal_vy[i] = 18.0 + v * 36.0
+ s.petal_s[i] = 2.0 + near * near * 7.2
+ s.petal_a[i] = u * 6.28
+}
+
+fn scene_advance(mut s: Scene, dt_in: f32, px: f32, py: f32, live: bool) {
+ let dt = scene_clamp(dt_in, 0.0, 0.05)
+ s.time += dt
+ s.hand_live = live
+ if live {
+  s.hand_x = px
+  s.hand_y = py
+ }
+ scene_stir_haze(mut s, dt)
+ let i: u64 = 0u64
+ while i < PETALS {
+  s.petal_vx[i] += scene_wave(s.time * 1.5 + i.to_f32()) * 14.0 * dt
+  if live {
+   let dx = s.petal_x[i] - px
+   let dy = s.petal_y[i] - py
+   let d2 = dx * dx + dy * dy
+   if d2 < 9000.0 {
+    let push = (1.0 - d2 / 9000.0) * 90.0
+    s.petal_vx[i] += dx * push * dt
+    s.petal_vy[i] += dy * push * dt
+   }
+  }
+  s.petal_x[i] += s.petal_vx[i] * dt
+  s.petal_y[i] += s.petal_vy[i] * dt
+  s.petal_vx[i] *= 0.985
+  s.petal_a[i] += dt * 1.4
+  if s.petal_y[i] > SCENE_H.to_f32() + 12.0 || s.petal_x[i] < -20.0 || s.petal_x[i] > SCENE_W.to_f32() + 20.0 {
+   scene_seed_petal(mut s, i, false)
+  }
+  i += 1u64
+ }
+}
+
+fn scene_stir_haze(mut s: Scene, dt: f32) {
+ let y: u64 = 1u64
+ while y < HAZE - 1u64 {
+  let x: u64 = 1u64
+  while x < HAZE - 1u64 {
+   let i = y * HAZE + x
+   let lap = s.haze_prev[i - 1u64] + s.haze_prev[i + 1u64] + s.haze_prev[i - HAZE] + s.haze_prev[i + HAZE] - 4.0 * s.haze_prev[i]
+   let next = s.haze[i] + (s.haze[i] - s.haze_prev[i]) * 0.92 + lap * 0.16 * dt * 60.0
+   s.haze_prev[i] = s.haze[i]
+   s.haze[i] = scene_clamp(next * 0.996, -1.2, 1.2)
+   x += 1u64
+  }
+  y += 1u64
+ }
+ if s.hand_live {
+  let gx = (s.hand_x / SCENE_W.to_f32() * 47.0).to_i32()
+  let gy = (s.hand_y / SCENE_H.to_f32() * 47.0).to_i32()
+  let oy: i32 = -2i32
+  while oy <= 2i32 {
+   let ox: i32 = -2i32
+   while ox <= 2i32 {
+    let x = gx + ox
+    let y = gy + oy
+    if x > 0i32 && y > 0i32 && x < 47i32 && y < 47i32 {
+     let i = y.to_u32().to_u64() * HAZE + x.to_u32().to_u64()
+     s.haze[i] = scene_clamp(s.haze[i] + 0.07, -1.2, 1.2)
+    }
+    ox += 1i32
+   }
+   oy += 1i32
+  }
+ }
+}
+
+fn scene_haze_at(s: Scene, x: f32, y: f32) -> f32 {
+ let gx = scene_clamp(x / SCENE_W.to_f32() * 47.0, 0.0, 46.99)
+ let gy = scene_clamp(y / SCENE_H.to_f32() * 47.0, 0.0, 46.99)
+ let x0 = gx.to_u32().to_u64()
+ let y0 = gy.to_u32().to_u64()
+ let fx = gx - x0.to_f32()
+ let fy = gy - y0.to_f32()
+ let a = s.haze[y0 * HAZE + x0]
+ let b = s.haze[y0 * HAZE + x0 + 1u64]
+ let c = s.haze[(y0 + 1u64) * HAZE + x0]
+ let d = s.haze[(y0 + 1u64) * HAZE + x0 + 1u64]
+ a + (b - a) * fx + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy
+}
+
+fn scene_solid(mut s: Scene, x: i32, y: i32, r: f32, g: f32, b: f32) {
+ if x < 0i32 || y < 0i32 || x >= 600i32 || y >= 1060i32 { return }
+ let i = (y.to_u32().to_u64() * SCENE_W + x.to_u32().to_u64()) * 4u64
+ s.pixels[i] = scene_clamp(r, 0.0, 255.0).to_u8()
+ s.pixels[i + 1u64] = scene_clamp(g, 0.0, 255.0).to_u8()
+ s.pixels[i + 2u64] = scene_clamp(b, 0.0, 255.0).to_u8()
+ s.pixels[i + 3u64] = 255u8
+}
+
+fn scene_put(mut s: Scene, x: i32, y: i32, r: f32, g: f32, b: f32, a: f32) {
+ if x < 0i32 || y < 0i32 || x >= 600i32 || y >= 1060i32 || a <= 0.0 { return }
+ let i = (y.to_u32().to_u64() * SCENE_W + x.to_u32().to_u64()) * 4u64
+ let ia = scene_clamp(a, 0.0, 1.0)
+ s.pixels[i] = scene_clamp(s.pixels[i].to_f32() + (r - s.pixels[i].to_f32()) * ia, 0.0, 255.0).to_u8()
+ s.pixels[i + 1u64] = scene_clamp(s.pixels[i + 1u64].to_f32() + (g - s.pixels[i + 1u64].to_f32()) * ia, 0.0, 255.0).to_u8()
+ s.pixels[i + 2u64] = scene_clamp(s.pixels[i + 2u64].to_f32() + (b - s.pixels[i + 2u64].to_f32()) * ia, 0.0, 255.0).to_u8()
+ s.pixels[i + 3u64] = 255u8
+}
+
+fn scene_moon(nx: f32, ny: f32) -> f32 {
+ let d = nx * nx + ny * ny
+ if d >= 1.0 { return 0.22 }
+ let nz = std.f32.sqrt(1.0 - d)
+ let sun = 0.74 * nz - 0.54 * nx - 0.35 * ny
+ scene_clamp(0.26 + 0.7 * scene_clamp(sun + 0.18, 0.0, 1.0), 0.18, 1.05)
+}
+
+fn scene_grain(x: i32, y: i32, light: f32) -> f32 {
+ let cell = ((x / 2i32) + (y / 2i32)) % 2i32
+ if cell == 0i32 { light } else { light * 0.9 }
+}
+
+fn scene_paint(mut s: Scene) {
+ scene_sky(mut s)
+ scene_city(mut s)
+ scene_air(mut s)
+ scene_street(mut s)
+ scene_back_trees(mut s)
+ scene_lamps(mut s)
+ scene_monument(mut s)
+ scene_front_trees(mut s)
+ scene_bus(mut s)
+ scene_frame(mut s)
+ scene_petals(mut s)
+}
+
+fn scene_sky(mut s: Scene) {
+ let y: i32 = 0i32
+ while y < 700i32 {
+  let v = y.to_f32() / 700.0
+  let x: i32 = 0i32
+  while x < 600i32 {
+   let xf = x.to_f32()
+   let yf = y.to_f32()
+   let haze = scene_haze_at(s, xf, yf)
+   let cloud = scene_noise(xf * 0.012 + s.time * 0.015, yf * 0.01)
+   let soft = (cloud - 0.48) * 16.0 + haze * 8.0
+   let glow = scene_clamp(1.0 - scene_abs(yf - 430.0) / 220.0, 0.0, 1.0) * 10.0
+   let r = 168.0 + v * 42.0 + soft + glow
+   let g = 196.0 + v * 24.0 + soft * 0.8 + glow * 0.6
+   let b = 228.0 - v * 4.0 + soft * 0.3
+   scene_solid(mut s, x, y, r, g, b)
+   x += 1i32
+  }
+  y += 1i32
+ }
+ let y2: i32 = 700i32
+ while y2 < 1060i32 {
+  let x: i32 = 0i32
+  while x < 600i32 {
+   scene_solid(mut s, x, y2, 198.0, 206.0, 214.0)
+   x += 1i32
+  }
+  y2 += 1i32
+ }
+}
+
+fn scene_city(mut s: Scene) {
+ scene_glass(mut s, 0.0, 198.0, 62.0, 636.0, 46.0, 78.0, 108.0)
+ scene_block(mut s, 54.0, 96.0, 58.0, 104.0, 292.0, 640.0, 92.0, 104.0, 118.0, 8.0)
+ scene_block(mut s, 96.0, 142.0, 100.0, 150.0, 248.0, 642.0, 118.0, 126.0, 136.0, 7.0)
+ scene_block(mut s, 138.0, 176.0, 142.0, 184.0, 338.0, 644.0, 156.0, 150.0, 138.0, 6.0)
+ scene_block(mut s, 172.0, 208.0, 176.0, 216.0, 392.0, 646.0, 132.0, 128.0, 122.0, 5.0)
+ scene_block(mut s, 206.0, 236.0, 210.0, 242.0, 448.0, 646.0, 148.0, 152.0, 158.0, 4.0)
+ scene_block(mut s, 364.0, 398.0, 358.0, 396.0, 436.0, 646.0, 170.0, 172.0, 176.0, 4.0)
+ scene_block(mut s, 394.0, 434.0, 388.0, 432.0, 368.0, 644.0, 108.0, 118.0, 132.0, 6.0)
+ scene_block(mut s, 428.0, 478.0, 422.0, 476.0, 286.0, 642.0, 72.0, 96.0, 124.0, 7.0)
+ scene_curve(mut s, 486.0, 548.0, 318.0, 640.0, 168.0, 176.0, 186.0)
+ scene_block(mut s, 540.0, 600.0, 534.0, 606.0, 236.0, 638.0, 58.0, 70.0, 88.0, 8.0)
+ scene_block(mut s, 572.0, 612.0, 568.0, 612.0, 188.0, 636.0, 42.0, 64.0, 96.0, 6.0)
+}
+
+fn scene_glass(mut s: Scene, x0: f32, y0: f32, x1: f32, y1: f32, r: f32, g: f32, b: f32) {
+ let y = y0.to_i32()
+ while y < y1.to_i32() {
+  let x = x0.to_i32()
+  while x < x1.to_i32() {
+   let xf = x.to_f32()
+   let band = scene_wave(xf * 0.22) * 10.0
+   let shine = if ((x / 5i32) % 7i32) == 0i32 { 18.0 } else { 0.0 }
+   scene_solid(mut s, x, y, r + band + shine, g + band * 0.6 + shine, b + shine)
+   x += 1i32
+  }
+  y += 1i32
+ }
+ scene_windows(mut s, x0, x1, y0 + 8.0, y1, 5.0, 8.0)
+}
+
+fn scene_curve(mut s: Scene, x0: f32, x1: f32, y0: f32, y1: f32, r: f32, g: f32, b: f32) {
+ let y = y0.to_i32()
+ while y < y1.to_i32() {
+  let t = (y.to_f32() - y0) / (y1 - y0)
+  let inset = (1.0 - t) * 8.0
+  let x = (x0 + inset).to_i32()
+  let xend = (x1 - inset * 0.3).to_i32()
+  while x < xend {
+   let nx = ((x.to_f32() - x0) / (x1 - x0)) * 2.0 - 1.0
+   let light = scene_moon(nx, 0.05)
+   scene_solid(mut s, x, y, r * light, g * light, b * light)
+   x += 1i32
+  }
+  y += 1i32
+ }
+ scene_windows(mut s, x0 + 6.0, x1 - 4.0, y0 + 10.0, y1, 6.0, 9.0)
+}
+
+fn scene_block(mut s: Scene, xl0: f32, xr0: f32, xl1: f32, xr1: f32, y0: f32, y1: f32, r: f32, g: f32, b: f32, side: f32) {
+ let y = y0.to_i32()
+ while y < y1.to_i32() {
+  let t = (y.to_f32() - y0) / (y1 - y0)
+  let xl = xl0 + (xl1 - xl0) * t
+  let xr = xr0 + (xr1 - xr0) * t
+  let x = xl.to_i32()
+  while x < (xr + side).to_i32() {
+   let xf = x.to_f32()
+   if xf < xr {
+    let ny = (y.to_f32() - y0) / (y1 - y0)
+    let fade = 0.9 + ny * 0.1
+    scene_solid(mut s, x, y, r * fade, g * fade, b * fade)
+   } else {
+    scene_solid(mut s, x, y, r * 0.68, g * 0.68, b * 0.7)
+   }
+   x += 1i32
+  }
+  if (y % 11i32) == 0i32 {
+   let t = (y.to_f32() - y0) / (y1 - y0)
+   let xl = xl0 + (xl1 - xl0) * t
+   let xr = xr0 + (xr1 - xr0) * t
+   let fx = xl.to_i32()
+   while fx < xr.to_i32() {
+    scene_put(mut s, fx, y, r * 0.78, g * 0.78, b * 0.8, 0.55)
+    fx += 1i32
+   }
+  }
+  y += 1i32
+ }
+ let roof_y = y0.to_i32()
+ let rx = xl0.to_i32()
+ while rx < xr0.to_i32() {
+  scene_solid(mut s, rx, roof_y, r * 1.08, g * 1.06, b * 1.04)
+  scene_solid(mut s, rx, roof_y + 1i32, r * 0.82, g * 0.82, b * 0.84)
+  rx += 1i32
+ }
+ scene_windows(mut s, xl1 + 4.0, xr1 - 3.0, y0 + 8.0, y1 - 4.0, 6.0, 8.0)
+}
+
+fn scene_windows(mut s: Scene, x0: f32, x1: f32, y0: f32, y1: f32, step_x: f32, step_y: f32) {
+ let wy = y0.to_i32()
+ while wy < y1.to_i32() {
+  let wx = x0.to_i32()
+  while wx < x1.to_i32() {
+   let lit = scene_hash(wx.to_u32(), wy.to_u32())
+   if lit > 0.18 {
+    let warm = lit > 0.78
+    let wr = if warm { 236.0 } else { 168.0 + lit * 18.0 }
+    let wg = if warm { 226.0 } else { 196.0 + lit * 16.0 }
+    let wb = if warm { 188.0 } else { 214.0 }
+    scene_put(mut s, wx, wy, wr, wg, wb, 0.88)
+    scene_put(mut s, wx + 1i32, wy, wr, wg, wb, 0.8)
+    scene_put(mut s, wx + 2i32, wy, wr * 0.9, wg * 0.92, wb, 0.62)
+    scene_put(mut s, wx, wy + 1i32, wr, wg, wb, 0.48)
+   }
+   wx += step_x.to_i32()
+  }
+  wy += step_y.to_i32()
+ }
+}
+
+fn scene_air(mut s: Scene) {
+ let y: i32 = 540i32
+ while y < 652i32 {
+  let a = (y.to_f32() - 540.0) / 112.0 * 0.42
+  let x: i32 = 0i32
+  while x < 600i32 {
+   if x < 250i32 || x > 350i32 {
+    scene_put(mut s, x, y, 188.0, 206.0, 224.0, a)
+   }
+   x += 1i32
+  }
+  y += 1i32
+ }
+}
+
+fn scene_street(mut s: Scene) {
+ let horizon = 646.0
+ let y: i32 = 646i32
+ while y < 1060i32 {
+  let t = (y.to_f32() - horizon) / (1060.0 - horizon)
+  let half = 28.0 + t * 286.0
+  let walk = 16.0 + t * 62.0
+  let x: i32 = 0i32
+  while x < 600i32 {
+   let xf = x.to_f32()
+   if xf > 300.0 - half - walk && xf < 300.0 + half + walk {
+    if xf < 300.0 - half || xf > 300.0 + half {
+     let n = scene_noise(xf * 0.08, y.to_f32() * 0.08)
+     let tone = 186.0 + n * 10.0 - t * 8.0
+     scene_solid(mut s, x, y, tone, tone - 10.0, tone - 22.0)
+    } else {
+     let n = scene_noise(xf * 0.05, y.to_f32() * 0.04)
+     let road = 46.0 + t * 10.0 + n * 6.0
+     scene_solid(mut s, x, y, road, road + 3.0, road + 10.0)
+    }
+   }
+   x += 1i32
+  }
+  y += 1i32
+ }
+ scene_curb(mut s)
+ scene_median(mut s)
+ scene_marks(mut s)
+ scene_roundabout(mut s)
+ scene_fallen(mut s)
+}
+
+fn scene_curb(mut s: Scene) {
+ let y: i32 = 646i32
+ while y < 1060i32 {
+  let t = (y.to_f32() - 646.0) / 414.0
+  let half = 28.0 + t * 286.0
+  let left = (300.0 - half).to_i32()
+  let right = (300.0 + half).to_i32()
+  scene_solid(mut s, left, y, 214.0, 204.0, 190.0)
+  scene_solid(mut s, left - 1i32, y, 168.0, 158.0, 146.0)
+  scene_solid(mut s, right, y, 214.0, 204.0, 190.0)
+  scene_solid(mut s, right + 1i32, y, 160.0, 150.0, 138.0)
+  y += 1i32
+ }
+}
+
+fn scene_median(mut s: Scene) {
+ let y: i32 = 792i32
+ while y < 1060i32 {
+  let t = (y.to_f32() - 646.0) / 414.0
+  let half = 3.0 + t * 22.0
+  let x = (300.0 - half).to_i32()
+  while x <= (300.0 + half).to_i32() {
+   let n = scene_hash(x.to_u32(), y.to_u32())
+   let edge = scene_abs(x.to_f32() - 300.0) > half - 1.6
+   if edge {
+    scene_solid(mut s, x, y, 206.0, 196.0, 178.0)
+   } else if n > 0.62 {
+    scene_solid(mut s, x, y, 156.0, 92.0, 176.0)
+   } else if n > 0.38 {
+    scene_solid(mut s, x, y, 92.0, 128.0, 62.0)
+   } else {
+    scene_solid(mut s, x, y, 68.0, 102.0, 52.0)
+   }
+   x += 1i32
+  }
+  y += 1i32
+ }
+}
+
+fn scene_marks(mut s: Scene) {
+ let y: i32 = 700i32
+ while y < 1060i32 {
+  let t = (y.to_f32() - 646.0) / 414.0
+  let period = 7i32 + (t * 16.0).to_i32()
+  if (y / period) % 2i32 == 0i32 {
+   let lane = 16.0 + t * 108.0
+   scene_dash(mut s, (300.0 - lane).to_i32(), y)
+   scene_dash(mut s, (300.0 + lane).to_i32(), y)
+  }
+  let bike = 300.0 - (22.0 + t * 150.0)
+  if y > 860i32 {
+   scene_put(mut s, bike.to_i32(), y, 228.0, 228.0, 220.0, 0.8)
+  }
+  y += 1i32
+ }
+ let cy: i32 = 812i32
+ while cy < 856i32 {
+  let t = (cy.to_f32() - 646.0) / 414.0
+  let half = 28.0 + t * 286.0
+  let stripe = 6i32 + (t * 8.0).to_i32()
+  let x = (300.0 - half + 6.0).to_i32()
+  let x1 = (300.0 + half - 6.0).to_i32()
+  while x < x1 {
+   if ((x / stripe) % 2i32) == 0i32 {
+    scene_put(mut s, x, cy, 232.0, 232.0, 226.0, 0.95)
+   }
+   x += 1i32
+  }
+  cy += 1i32
+ }
+}
+
+fn scene_dash(mut s: Scene, x: i32, y: i32) {
+ scene_put(mut s, x, y, 230.0, 230.0, 222.0, 0.92)
+ scene_put(mut s, x + 1i32, y, 230.0, 230.0, 222.0, 0.92)
+}
+
+fn scene_roundabout(mut s: Scene) {
+ let y: i32 = 668i32
+ while y < 792i32 {
+  let x: i32 = 150i32
+  while x < 450i32 {
+   let dx = (x.to_f32() - 300.0) / 128.0
+   let dy = (y.to_f32() - 728.0) / 52.0
+   let d = dx * dx + dy * dy
+   if d < 1.0 {
+    if d > 0.78 {
+     scene_solid(mut s, x, y, 206.0, 194.0, 176.0)
+    } else if d > 0.52 {
+     let n = scene_noise(x.to_f32() * 0.15, y.to_f32() * 0.15)
+     scene_solid(mut s, x, y, 176.0 + n * 8.0, 164.0, 148.0)
+    } else {
+     let n = scene_noise(x.to_f32() * 0.2, y.to_f32() * 0.2)
+     if n > 0.58 {
+      scene_solid(mut s, x, y, 148.0, 88.0, 168.0)
+     } else {
+      scene_solid(mut s, x, y, 78.0 + n * 22.0, 118.0 + n * 14.0, 58.0)
+     }
+    }
+   }
+   x += 1i32
+  }
+  y += 1i32
+ }
+}
+
+fn scene_fallen(mut s: Scene) {
+ let i: u32 = 0u32
+ while i < 420u32 {
+  let x = (scene_hash(i, 3u32) * 600.0).to_i32()
+  let y = (760.0 + scene_hash(i, 9u32) * 292.0).to_i32()
+  let a = 0.35 + scene_hash(i, 15u32) * 0.5
+  scene_put(mut s, x, y, 176.0, 108.0, 198.0, a)
+  scene_put(mut s, x + 1i32, y, 198.0, 132.0, 214.0, a * 0.7)
+  scene_put(mut s, x, y + 1i32, 162.0, 96.0, 184.0, a * 0.45)
+  i += 1u32
+ }
+}
+
+fn scene_lamps(mut s: Scene) {
+ scene_lamp(mut s, 168.0, 700.0, 0.42)
+ scene_lamp(mut s, 432.0, 700.0, 0.42)
+ scene_lamp(mut s, 118.0, 820.0, 0.62)
+ scene_lamp(mut s, 482.0, 820.0, 0.62)
+ scene_lamp(mut s, 62.0, 980.0, 0.9)
+ scene_lamp(mut s, 538.0, 980.0, 0.9)
+}
+
+fn scene_lamp(mut s: Scene, x: f32, base: f32, scale: f32) {
+ let top = base - 78.0 * scale
+ scene_branch(mut s, x, base, x, top, 1.3 * scale)
+ scene_oval(mut s, x, top, 3.2 * scale, 2.2 * scale, 236.0, 228.0, 196.0)
+ scene_oval(mut s, x, top + 3.0 * scale, 1.6 * scale, 1.4 * scale, 255.0, 244.0, 210.0)
+}
+
+fn scene_monument(mut s: Scene) {
+ scene_base(mut s)
+ scene_column(mut s)
+ scene_angel(mut s)
+}
+
+fn scene_base(mut s: Scene) {
+ scene_slab(mut s, 300.0, 742.0, 58.0, 8.0, 206.0, 194.0, 172.0)
+ scene_slab(mut s, 300.0, 728.0, 44.0, 10.0, 214.0, 202.0, 180.0)
+ scene_slab(mut s, 300.0, 712.0, 28.0, 8.0, 220.0, 206.0, 182.0)
+ scene_figure(mut s, 258.0, 722.0, 1.0)
+ scene_figure(mut s, 342.0, 722.0, 1.0)
+ scene_figure(mut s, 276.0, 734.0, 0.78)
+ scene_figure(mut s, 324.0, 734.0, 0.78)
+}
+
+fn scene_slab(mut s: Scene, cx: f32, cy: f32, hw: f32, hh: f32, r: f32, g: f32, b: f32) {
+ let y = (cy - hh).to_i32()
+ while y <= (cy + hh).to_i32() {
+  let x = (cx - hw).to_i32()
+  while x <= (cx + hw).to_i32() {
+   let light = scene_grain(x, y, 0.84 + 0.16 * scene_moon((x.to_f32() - cx) / hw, (y.to_f32() - cy) / (hh + 4.0)))
+   scene_solid(mut s, x, y, r * light, g * light, b * light)
+   x += 1i32
+  }
+  y += 1i32
+ }
+}
+
+fn scene_figure(mut s: Scene, x: f32, y: f32, scale: f32) {
+ scene_oval(mut s, x, y + 4.0 * scale, 5.0 * scale, 2.4 * scale, 176.0, 166.0, 148.0)
+ scene_oval(mut s, x, y - 8.0 * scale, 3.4 * scale, 8.0 * scale, 214.0, 206.0, 190.0)
+ scene_oval(mut s, x, y - 18.0 * scale, 2.6 * scale, 2.6 * scale, 224.0, 214.0, 196.0)
+}
+
+fn scene_column(mut s: Scene) {
+ let y: i32 = 292i32
+ while y < 706i32 {
+  let t = (y.to_f32() - 292.0) / 414.0
+  let half = 9.5 + t * 6.5
+  let x = (300.0 - half).to_i32()
+  while x <= (300.0 + half).to_i32() {
+   let nx = (x.to_f32() - 300.0) / half
+   let flute = 0.92 + 0.08 * scene_wave(nx * 9.0)
+   let light = scene_grain(x, y, scene_moon(nx, 0.06) * flute)
+   let band = if (y % 46i32) < 2i32 { 0.94 } else { 1.0 }
+   scene_solid(mut s, x, y, 226.0 * light * band, 208.0 * light * band, 168.0 * light * band)
+   x += 1i32
+  }
+  y += 1i32
+ }
+ scene_slab(mut s, 300.0, 284.0, 14.0, 6.0, 220.0, 200.0, 156.0)
+ scene_slab(mut s, 300.0, 274.0, 11.0, 4.0, 226.0, 206.0, 160.0)
+ scene_oval(mut s, 300.0, 268.0, 9.0, 3.2, 214.0, 194.0, 150.0)
+}
+
+fn scene_angel(mut s: Scene) {
+ scene_wing(mut s, -1.0)
+ scene_wing(mut s, 1.0)
+ scene_robe(mut s)
+ scene_oval(mut s, 300.0, 236.0, 6.2, 6.8, 228.0, 180.0, 64.0)
+ scene_oval(mut s, 300.0, 231.0, 6.8, 3.4, 196.0, 148.0, 46.0)
+ scene_limb(mut s, 291.0, 250.0, 282.0, 276.0, -4.0, 2.4, 206.0, 154.0, 48.0)
+ scene_limb(mut s, 309.0, 248.0, 328.0, 214.0, 6.0, 2.5, 214.0, 164.0, 52.0)
+ scene_oval(mut s, 330.0, 211.0, 3.6, 3.6, 226.0, 178.0, 62.0)
+ scene_wreath(mut s, 334.0, 198.0)
+}
+
+fn scene_robe(mut s: Scene) {
+ let y: i32 = 242i32
+ while y < 278i32 {
+  let t = (y.to_f32() - 242.0) / 36.0
+  let half = 5.2 + t * 7.2
+  let x = (300.0 - half).to_i32()
+  while x <= (300.0 + half).to_i32() {
+   let nx = (x.to_f32() - 300.0) / half
+   let light = scene_grain(x, y, scene_moon(nx, t * 0.4 - 0.2))
+   scene_solid(mut s, x, y, 214.0 * light, 162.0 * light, 50.0 * light)
+   x += 1i32
+  }
+  y += 1i32
+ }
+ scene_oval(mut s, 300.0, 256.0, 6.2, 4.0, 220.0, 168.0, 54.0)
+}
+
+fn scene_wreath(mut s: Scene, cx: f32, cy: f32) {
+ let k: i32 = 0i32
+ while k < 12i32 {
+  let a = k.to_f32() * 0.5236
+  let x = cx + scene_wave(a + 1.5708) * 7.4
+  let y = cy + scene_wave(a) * 5.2
+  scene_oval(mut s, x, y, 1.8, 1.5, 218.0, 170.0, 54.0)
+  k += 1i32
+ }
+}
+
+fn scene_wing(mut s: Scene, side: f32) {
+ let k: i32 = 0i32
+ while k < 8i32 {
+  let u = k.to_f32() / 7.0
+  let ang = -0.12 - u * 1.12
+  let len = 34.0 + (1.0 - scene_abs(u - 0.4)) * 26.0
+  let x0 = 300.0 + side * 7.0
+  let y0 = 246.0
+  let x1 = x0 + side * scene_wave(ang + 1.5708) * len
+  let y1 = y0 + scene_wave(ang) * len
+  scene_feather(mut s, x0, y0, x1, y1, 4.6 - u * 1.0)
+  k += 1i32
+ }
+ scene_oval(mut s, 300.0 + side * 12.0, 250.0, 8.5, 7.0, 214.0, 162.0, 50.0)
+}
+
+fn scene_feather(mut s: Scene, x0: f32, y0: f32, x1: f32, y1: f32, width: f32) {
+ let steps = (scene_abs(y1 - y0) + scene_abs(x1 - x0)).to_i32() + 1i32
+ let i: i32 = 0i32
+ while i <= steps {
+  let t = i.to_f32() / steps.to_f32()
+  let x = x0 + (x1 - x0) * t
+  let y = y0 + (y1 - y0) * t
+  let w = width * (1.0 - t * 0.72)
+  let oy = (-w - 1.0).to_i32()
+  while oy <= (w + 1.0).to_i32() {
+   let ox = (-w - 1.0).to_i32()
+   while ox <= (w + 1.0).to_i32() {
+    let d = (ox.to_f32() * ox.to_f32() + oy.to_f32() * oy.to_f32()) / (w * w + 0.2)
+    if d < 1.0 {
+     let light = scene_grain(x.to_i32() + ox, y.to_i32() + oy, scene_moon(ox.to_f32() / (w + 0.4), oy.to_f32() / (w + 0.4)))
+     let edge = scene_clamp((1.0 - d) * 3.0, 0.0, 1.0)
+     scene_put(mut s, x.to_i32() + ox, y.to_i32() + oy, 222.0 * light, 170.0 * light, 54.0 * light, edge)
+    }
+    ox += 1i32
+   }
+   oy += 1i32
+  }
+  i += 1i32
+ }
+}
+
+fn scene_oval(mut s: Scene, cx: f32, cy: f32, rx: f32, ry: f32, r: f32, g: f32, b: f32) {
+ let y = (cy - ry - 1.0).to_i32()
+ while y <= (cy + ry + 1.0).to_i32() {
+  let x = (cx - rx - 1.0).to_i32()
+  while x <= (cx + rx + 1.0).to_i32() {
+   let nx = (x.to_f32() + 0.5 - cx) / rx
+   let ny = (y.to_f32() + 0.5 - cy) / ry
+   let d = nx * nx + ny * ny
+   if d < 1.0 {
+    let light = scene_grain(x, y, scene_moon(nx, ny))
+    let edge = scene_clamp((1.0 - d) * 5.0, 0.0, 1.0)
+    scene_put(mut s, x, y, r * light, g * light, b * light, edge)
+   }
+   x += 1i32
+  }
+  y += 1i32
+ }
+}
+
+fn scene_back_trees(mut s: Scene) {
+ scene_jacaranda(mut s, 4.0, 672.0, 0.7)
+ scene_jacaranda(mut s, 46.0, 680.0, 0.64)
+ scene_jacaranda(mut s, 88.0, 688.0, 0.58)
+ scene_jacaranda(mut s, 128.0, 694.0, 0.52)
+ scene_jacaranda(mut s, 164.0, 700.0, 0.46)
+ scene_jacaranda(mut s, 196.0, 704.0, 0.4)
+ scene_jacaranda(mut s, 404.0, 704.0, 0.4)
+ scene_jacaranda(mut s, 438.0, 698.0, 0.48)
+ scene_jacaranda(mut s, 476.0, 690.0, 0.56)
+ scene_jacaranda(mut s, 516.0, 682.0, 0.64)
+ scene_jacaranda(mut s, 556.0, 674.0, 0.7)
+ scene_jacaranda(mut s, 596.0, 666.0, 0.74)
+ scene_canopy(mut s, 24.0, 628.0, 28.0)
+ scene_canopy(mut s, 70.0, 636.0, 24.0)
+ scene_canopy(mut s, 112.0, 644.0, 20.0)
+ scene_canopy(mut s, 490.0, 642.0, 22.0)
+ scene_canopy(mut s, 536.0, 634.0, 26.0)
+ scene_canopy(mut s, 578.0, 626.0, 28.0)
+ scene_canopy(mut s, 18.0, 612.0, 34.0)
+ scene_canopy(mut s, 64.0, 620.0, 30.0)
+ scene_canopy(mut s, 108.0, 630.0, 26.0)
+ scene_canopy(mut s, 148.0, 640.0, 22.0)
+ scene_canopy(mut s, 452.0, 638.0, 22.0)
+ scene_canopy(mut s, 494.0, 628.0, 26.0)
+ scene_canopy(mut s, 538.0, 618.0, 30.0)
+ scene_canopy(mut s, 584.0, 608.0, 34.0)
+ scene_palm(mut s, 222.0, 698.0)
+ scene_palm(mut s, 378.0, 698.0)
+}
+
+fn scene_front_trees(mut s: Scene) {
+ scene_jacaranda(mut s, -36.0, 830.0, 1.85)
+ scene_jacaranda(mut s, 28.0, 910.0, 1.55)
+ scene_jacaranda(mut s, -22.0, 1020.0, 1.95)
+ scene_jacaranda(mut s, 64.0, 1100.0, 1.6)
+ scene_canopy(mut s, 20.0, 790.0, 48.0)
+ scene_canopy(mut s, 70.0, 860.0, 40.0)
+ scene_jacaranda(mut s, 636.0, 822.0, 1.8)
+ scene_jacaranda(mut s, 568.0, 902.0, 1.48)
+ scene_jacaranda(mut s, 624.0, 1014.0, 1.9)
+ scene_jacaranda(mut s, 530.0, 1096.0, 1.55)
+ scene_canopy(mut s, 580.0, 782.0, 46.0)
+ scene_canopy(mut s, 530.0, 852.0, 38.0)
+}
+
+fn scene_jacaranda(mut s: Scene, cx: f32, base: f32, scale: f32) {
+ let top = base - 62.0 * scale
+ scene_limb(mut s, cx, base, cx + 2.0 * scale, top + 20.0 * scale, 3.0 * scale, 2.8 * scale, 68.0, 48.0, 36.0)
+ scene_limb(mut s, cx, top + 28.0 * scale, cx - 20.0 * scale, top + 8.0 * scale, -4.0 * scale, 1.2 * scale, 64.0, 46.0, 34.0)
+ scene_limb(mut s, cx, top + 24.0 * scale, cx + 18.0 * scale, top + 6.0 * scale, 4.0 * scale, 1.1 * scale, 64.0, 46.0, 34.0)
+ scene_canopy(mut s, cx - 2.0 * scale, top + 2.0 * scale, 42.0 * scale)
+ scene_canopy(mut s, cx - 20.0 * scale, top + 12.0 * scale, 28.0 * scale)
+ scene_canopy(mut s, cx + 18.0 * scale, top + 10.0 * scale, 26.0 * scale)
+ scene_canopy(mut s, cx + 2.0 * scale, top - 12.0 * scale, 24.0 * scale)
+}
+
+fn scene_branch(mut s: Scene, x0: f32, y0: f32, x1: f32, y1: f32, width: f32) {
+ scene_limb(mut s, x0, y0, x1, y1, 0.0, width, 72.0, 50.0, 38.0)
+}
+
+fn scene_limb(mut s: Scene, x0: f32, y0: f32, x1: f32, y1: f32, bend: f32, width: f32, r: f32, g: f32, b: f32) {
+ let steps = (scene_abs(y1 - y0) + scene_abs(x1 - x0)).to_i32() + 1i32
+ let i: i32 = 0i32
+ while i <= steps {
+  let t = i.to_f32() / steps.to_f32()
+  let arc = 4.0 * t * (1.0 - t) * bend
+  let x = x0 + (x1 - x0) * t + arc
+  let y = y0 + (y1 - y0) * t
+  let w = width * (1.0 - t * 0.42)
+  let oy = (-w).to_i32()
+  while oy <= w.to_i32() {
+   let ox = (-w).to_i32()
+   while ox <= w.to_i32() {
+    if ox.to_f32() * ox.to_f32() + oy.to_f32() * oy.to_f32() <= w * w + 0.4 {
+     let shade = if ox.to_f32() < 0.0 { 1.08 } else { 0.84 }
+     scene_solid(mut s, x.to_i32() + ox, y.to_i32() + oy, r * shade, g * shade, b * shade)
+    }
+    ox += 1i32
+   }
+   oy += 1i32
+  }
+  i += 1i32
+ }
+}
+
+fn scene_canopy(mut s: Scene, cx: f32, cy: f32, radius: f32) {
+ let y = (cy - radius * 0.95).to_i32()
+ while y <= (cy + radius * 0.72).to_i32() {
+  let x = (cx - radius * 1.12).to_i32()
+  while x <= (cx + radius * 1.12).to_i32() {
+   let dens = scene_mass(x.to_f32(), y.to_f32(), cx, cy, radius)
+   if dens > 0.34 {
+    let nx = (x.to_f32() - cx) / radius
+    let ny = (y.to_f32() - cy) / radius
+    let light = scene_moon(scene_clamp(nx, -0.85, 0.85), scene_clamp(ny, -0.85, 0.85))
+    let bloom = scene_hash(x.to_u32(), y.to_u32())
+    let edge = scene_clamp((dens - 0.34) * 2.4, 0.0, 1.0)
+    if bloom > 0.42 {
+     let lift = if bloom > 0.8 { 42.0 } else { 16.0 }
+     scene_put(mut s, x, y, (126.0 + lift) * light, (62.0 + lift * 0.28) * light, (168.0 + lift * 0.35) * light, edge)
+    } else {
+     scene_put(mut s, x, y, 108.0 * light, 52.0 * light, 146.0 * light, edge * 0.92)
+    }
+   }
+   x += 1i32
+  }
+  y += 1i32
+ }
+}
+
+fn scene_mass(x: f32, y: f32, cx: f32, cy: f32, radius: f32) -> f32 {
+ let a = scene_lobe(x, y, cx, cy, radius * 0.62)
+ let b = scene_lobe(x, y, cx - radius * 0.4, cy + radius * 0.08, radius * 0.4)
+ let c = scene_lobe(x, y, cx + radius * 0.38, cy + radius * 0.04, radius * 0.38)
+ let d = scene_lobe(x, y, cx - radius * 0.14, cy - radius * 0.34, radius * 0.36)
+ let e = scene_lobe(x, y, cx + radius * 0.16, cy - radius * 0.28, radius * 0.32)
+ a + b + c + d + e
+}
+
+fn scene_lobe(x: f32, y: f32, cx: f32, cy: f32, r: f32) -> f32 {
+ let dx = (x - cx) / r
+ let dy = (y - cy) / (r * 0.84)
+ let d = dx * dx + dy * dy
+ if d > 1.4 { 0.0 } else { scene_clamp(1.08 - d, 0.0, 1.0) }
+}
+
+fn scene_palm(mut s: Scene, cx: f32, base: f32) {
+ scene_branch(mut s, cx, base, cx + 1.0, base - 54.0, 1.8)
+ let k: i32 = 0i32
+ while k < 9i32 {
+  let ang = -2.7 + k.to_f32() * 0.68
+  let step: i32 = 0i32
+  while step < 16i32 {
+   let t = step.to_f32()
+   let x = cx + scene_wave(ang) * t * 1.05
+   let y = base - 54.0 + t * 0.38 + scene_abs(scene_wave(ang + 1.57)) * t * 0.1
+   scene_solid(mut s, x.to_i32(), y.to_i32(), 46.0, 108.0, 56.0)
+   scene_put(mut s, x.to_i32(), y.to_i32() + 1i32, 36.0, 88.0, 46.0, 0.7)
+   step += 1i32
+  }
+  k += 1i32
+ }
+}
+
+fn scene_bus(mut s: Scene) {
+ let y: i32 = 748i32
+ while y < 944i32 {
+  let x: i32 = 388i32
+  while x < 522i32 {
+   let xf = x.to_f32()
+   let yf = y.to_f32()
+   let cx = 448.0
+   let half = 52.0
+   let roof = 768.0
+   let inside_x = xf > cx - half && xf < cx + half
+   let round = if yf < roof { ((xf - cx) * (xf - cx)) / (half * half) + ((yf - roof) * (yf - roof)) / 196.0 < 1.0 } else { inside_x && yf < 932.0 }
+   if round {
+    let side = xf > cx + 28.0
+    let nx = if side { 0.72 } else { (xf - cx) / half }
+    let light = scene_grain(x, y, scene_moon(nx, 0.12))
+    let band = yf > 908.0
+    let r = if band { 132.0 } else if side { 158.0 } else { 206.0 }
+    scene_solid(mut s, x, y, r * light, 28.0 * light, 34.0 * light)
+   }
+   x += 1i32
+  }
+  y += 1i32
+ }
+ scene_bus_glass(mut s, 788i32, 34i32)
+ scene_bus_glass(mut s, 848i32, 38i32)
+ scene_slab(mut s, 448.0, 832.0, 34.0, 7.0, 36.0, 28.0, 32.0)
+ let yb: i32 = 824i32
+ while yb < 840i32 {
+  let x: i32 = 422i32
+  while x < 474i32 {
+   scene_solid(mut s, x, yb, 232.0, 206.0, 78.0)
+   x += 1i32
+  }
+  yb += 1i32
+ }
+ scene_oval(mut s, 414.0, 940.0, 13.0, 11.0, 22.0, 22.0, 24.0)
+ scene_oval(mut s, 482.0, 940.0, 13.0, 11.0, 22.0, 22.0, 24.0)
+ scene_oval(mut s, 418.0, 938.0, 5.0, 5.0, 48.0, 48.0, 52.0)
+ scene_oval(mut s, 478.0, 938.0, 5.0, 5.0, 48.0, 48.0, 52.0)
+ scene_oval(mut s, 410.0, 896.0, 5.0, 6.0, 214.0, 36.0, 32.0)
+ scene_oval(mut s, 486.0, 896.0, 5.0, 6.0, 214.0, 36.0, 32.0)
+ scene_oval(mut s, 410.0, 896.0, 2.2, 2.4, 255.0, 120.0, 90.0)
+ scene_oval(mut s, 486.0, 896.0, 2.2, 2.4, 255.0, 120.0, 90.0)
+}
+
+fn scene_bus_glass(mut s: Scene, y0: i32, h: i32) {
+ let y = y0
+ while y < y0 + h {
+  let x: i32 = 408i32
+  while x < 490i32 {
+   let col = (x - 408i32) % 26i32
+   if col < 20i32 {
+    let shine = if y < y0 + 7i32 { 78.0 } else { 28.0 }
+    scene_solid(mut s, x, y, shine, shine + 12.0, shine + 24.0)
+   } else {
+    scene_solid(mut s, x, y, 168.0, 24.0, 30.0)
+   }
+   x += 1i32
+  }
+  y += 1i32
+ }
+}
+
+fn scene_frame(mut s: Scene) {
+ scene_limb(mut s, -24.0, 8.0, 86.0, 188.0, 18.0, 8.0, 64.0, 44.0, 34.0)
+ scene_limb(mut s, 18.0, 70.0, 176.0, 48.0, -16.0, 4.2, 62.0, 44.0, 34.0)
+ scene_limb(mut s, 40.0, 108.0, 142.0, 156.0, 10.0, 2.8, 60.0, 42.0, 32.0)
+ scene_limb(mut s, 96.0, 64.0, 214.0, 108.0, -8.0, 2.2, 58.0, 42.0, 32.0)
+ scene_limb(mut s, 624.0, 4.0, 514.0, 184.0, -18.0, 8.0, 64.0, 44.0, 34.0)
+ scene_limb(mut s, 582.0, 66.0, 424.0, 42.0, 16.0, 4.2, 62.0, 44.0, 34.0)
+ scene_limb(mut s, 560.0, 104.0, 458.0, 152.0, -10.0, 2.8, 60.0, 42.0, 32.0)
+ scene_limb(mut s, 504.0, 60.0, 386.0, 102.0, 8.0, 2.2, 58.0, 42.0, 32.0)
+ scene_canopy(mut s, -16.0, 10.0, 136.0)
+ scene_canopy(mut s, 70.0, -20.0, 104.0)
+ scene_canopy(mut s, 142.0, 36.0, 78.0)
+ scene_canopy(mut s, 198.0, 18.0, 52.0)
+ scene_canopy(mut s, 168.0, 78.0, 40.0)
+ scene_canopy(mut s, 618.0, 6.0, 138.0)
+ scene_canopy(mut s, 530.0, -22.0, 106.0)
+ scene_canopy(mut s, 456.0, 34.0, 80.0)
+ scene_canopy(mut s, 402.0, 16.0, 50.0)
+ scene_canopy(mut s, 432.0, 76.0, 38.0)
+ scene_canopy(mut s, 120.0, 92.0, 28.0)
+ scene_canopy(mut s, 168.0, 128.0, 22.0)
+ scene_canopy(mut s, 196.0, 108.0, 18.0)
+ scene_canopy(mut s, 480.0, 88.0, 28.0)
+ scene_canopy(mut s, 434.0, 124.0, 22.0)
+ scene_canopy(mut s, 404.0, 104.0, 18.0)
+}
+
+fn scene_petals(mut s: Scene) {
+ let i: u64 = 0u64
+ while i < PETALS {
+  let px = s.petal_x[i]
+  let py = s.petal_y[i]
+  let size = s.petal_s[i]
+  if size < 3.1 {
+   scene_solid(mut s, px.to_i32(), py.to_i32(), 196.0, 112.0, 210.0)
+   scene_put(mut s, px.to_i32() + 1i32, py.to_i32(), 210.0, 130.0, 220.0, 0.7)
+   i += 1u64
+   continue
+  }
+  let ang = s.petal_a[i]
+  let ca = scene_wave(ang + 1.5708)
+  let sa = scene_wave(ang)
+  let reach = size * 2.2
+  let y = (py - reach).to_i32()
+  while y <= (py + reach).to_i32() {
+   let x = (px - reach).to_i32()
+   while x <= (px + reach).to_i32() {
+    let dx = x.to_f32() - px
+    let dy = y.to_f32() - py
+    let lx = dx * ca + dy * sa
+    let ly = -dx * sa + dy * ca
+    let d = (lx * lx) / (size * size * 2.4) + (ly * ly) / (size * size * 0.42)
+    if d < 1.0 {
+     let light = 0.78 + 0.22 * scene_moon(lx / (size * 1.6), ly / size)
+     let vein = if scene_abs(ly) < 0.45 { 0.88 } else { 1.0 }
+     scene_put(mut s, x, y, 196.0 * light * vein, 108.0 * light * vein, 210.0 * light, (1.0 - d) * 0.92)
+    }
+    x += 1i32
+   }
+   y += 1i32
+  }
+  i += 1u64
+ }
+}
