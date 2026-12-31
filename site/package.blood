@@ -1,0 +1,7 @@
+Package {
+    name: "cesarcorona"
+    src: "."
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true },
+    ]
+}

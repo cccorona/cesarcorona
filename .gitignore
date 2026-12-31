@@ -117,3 +117,6 @@ android-sdk/ -e
 # Environment files
 *.env
 *.env.*
+
+# Blood local preview build
+site/target/
