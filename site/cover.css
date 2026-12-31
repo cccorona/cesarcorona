@@ -8,11 +8,11 @@
 :root {
   color-scheme: dark;
   background: #0a0a0a;
-  --size: clamp(18px, 1.7vw, 22px);
-  --lh: calc(var(--size) * 1.7);
-  --name: #f3f3f3;
-  --link: #e4e4e4;
-  --body: #b0b0b0;
+  --size: 16px;
+  --lh: calc(var(--size) * 1.6);
+  --name: #efefef;
+  --link: #d4d4d4;
+  --body: #9a9a9a;
   --hot: #f4f4f4;
   --crimson: #dc1f3a;
 }
@@ -127,7 +127,7 @@ a:focus-visible {
 }
 
 @media (max-width: 560px) {
-  :root { --size: 16px; }
+  :root { --size: 15px; }
   main { padding-left: 22px; padding-right: 22px; }
   .col { min-width: 12ch; }
 }
