@@ -35,6 +35,8 @@ async function boot() {
   let last = 0;
   let raf = 0;
   let placed = fitRect(1, 1, sceneW, sceneH);
+  let pixels = null;
+  let viewKey = "";
 
   function scratch() {
     if (ptr) return;
@@ -46,14 +48,18 @@ async function boot() {
     scratch();
     wasm.scene_draw(handle);
     if (!wasm.scene_copy(handle, ptr, bytes)) return;
-    const pixels = new Uint8ClampedArray(bytes);
+    if (!pixels) pixels = new Uint8ClampedArray(bytes);
     pixels.set(new Uint8Array(wasm.memory.buffer, ptr, bytes));
     frameCtx.putImageData(new ImageData(pixels, sceneW, sceneH), 0, 0);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const viewW = window.innerWidth;
     const viewH = window.innerHeight;
-    canvas.width = Math.max(1, Math.round(viewW * dpr));
-    canvas.height = Math.max(1, Math.round(viewH * dpr));
+    const key = viewW + "x" + viewH + "@" + dpr;
+    if (key !== viewKey) {
+      canvas.width = Math.max(1, Math.round(viewW * dpr));
+      canvas.height = Math.max(1, Math.round(viewH * dpr));
+      viewKey = key;
+    }
     placed = fitRect(viewW, viewH, sceneW, sceneH);
     gless.setTransform(dpr, 0, 0, dpr, 0, 0);
     gless.fillStyle = "#b4c8dc";
