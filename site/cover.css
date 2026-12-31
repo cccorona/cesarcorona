@@ -51,7 +51,7 @@ h1 {
 }
 
 .lede {
-  max-width: 28ch;
+  max-width: 36ch;
   margin-bottom: calc(var(--lh) * 1.15);
 }
 
@@ -129,8 +129,6 @@ a:focus-visible {
 @media (max-width: 560px) {
   :root { --size: 16px; }
   main { padding-left: 22px; padding-right: 22px; }
-  a { flex-wrap: wrap; }
-  .col { min-width: 0; }
-  .note { flex-basis: 100%; }
+  .col { min-width: 12ch; }
 }
 
